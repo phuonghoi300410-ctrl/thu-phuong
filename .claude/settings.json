@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "b=$(git rev-parse --abbrev-ref HEAD) && [ \"$b\" != main ] && [ \"$b\" != HEAD ] && { git add -A && git commit -qm 'auto-save' || true; git push -q -u origin \"$b\"; } || true"
+          }
+        ]
+      }
+    ]
+  }
+}
