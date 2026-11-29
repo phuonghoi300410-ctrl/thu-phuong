@@ -1,1 +1,3 @@
 data/
+tai-lieu/*
+!tai-lieu/README.md

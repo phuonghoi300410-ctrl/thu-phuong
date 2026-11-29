@@ -9,6 +9,7 @@ import { load, save, uid } from './lib/store.mjs';
 import * as conn from './lib/connectors.mjs';
 import { exportProfiles } from './lib/agents.mjs';
 import { ChatQueue, classifyError } from './lib/gateway.mjs';
+import { aiAnswer, engineInfo, docsFor, docsFolder } from './lib/ai.mjs';
 import { matchFaq, suggestDepartment, isGreeting, parseFaq, faqToText, withinHours } from './lib/text.mjs';
 
 const PORT = Number(process.env.PORT || 4747);
@@ -53,6 +54,15 @@ const overdue = (c) => !!(c.waitingSince && !c.done && Date.now() - c.waitingSin
 const sumConv = (c) => { const { messages, ...r } = c; const last = messages.at(-1);
   return { ...r, last: last && { who: last.who, text: last.text.slice(0, 80), at: last.at }, overdue: overdue(c), count: messages.length }; };
 
+// Hỏi AI theo tài liệu của phòng. Lỗi hay ngoài tài liệu → null, Khung Xây dựng đi tiếp đường chuyển người (không bịa).
+async function tryAi(dep, c, text) {
+  try {
+    const r = await aiAnswer({ dept: dep, company: db.company?.name || 'công ty', history: c.messages.slice(0, -1), text });
+    if (!r.answer) addMsg(c, 'system', `AI không trả lời: ${r.reason}`);
+    return r.answer;
+  } catch (e) { addMsg(c, 'system', `AI lỗi: ${e.message}`); return null; }
+}
+
 async function botSay(ch, c, text, who = 'bot') { await ch.send(c.chatId, text); addMsg(c, who, text); }
 
 // Một tin đến từ kênh (đã chuẩn hoá). Luật an toàn: nhóm chỉ trả lời khi được gọi; chế độ ghép nối chỉ nhận người được cho phép.
@@ -78,11 +88,15 @@ async function handleMessage(bot, m) {
   const silent = db.settings.paused || c.mode === 'human' || !bot.autoReply || !dep || m.text === '';
   if (silent) { c.needsHuman = true; return save(); }
   ch?.typing(m.chatId).catch(() => {});
+  let ai;
   try {
     const faq = matchFaq(dep, m.text);
     const fresh = !c.messages.some((x) => x.who !== 'customer' && Date.now() - x.at < 12 * 3600e3);
     if (faq) { await botSay(ch, c, render(faq.answer, dep)); c.waitingSince = null; c.needsHuman = false; c.handoffSent = false; }
     else if (isGreeting(m.text)) { await botSay(ch, c, render(dep.autoReply, dep)); c.waitingSince = null; c.needsHuman = false; }
+    else if (dep.aiEnabled && (ai = await tryAi(dep, c, m.text))) {
+      await botSay(ch, c, ai, 'bot'); c.messages.at(-1).ai = true; c.waitingSince = null; c.needsHuman = false; c.handoffSent = false;
+    }
     else {
       // Không có đáp án chắc chắn → không bịa: báo đã chuyển người, đánh dấu "cần trả lời" và đếm giờ phản hồi.
       c.needsHuman = true;
@@ -110,9 +124,19 @@ function run(bot) {
 function stop(id) { channels.get(id)?.stop(); channels.delete(id); status.set(id, { running: false }); }
 
 const routes = {
-  'GET /api/state': () => ({ company: db.company, settings: db.settings, departments: db.departments.map((d) => ({ ...d, faqText: faqToText(d.faq) })),
+  'GET /api/state': () => ({ company: db.company, settings: db.settings, departments: db.departments.map((d) => ({ ...d, faqText: faqToText(d.faq), docsChars: docsFor(d).length, docsFolder: docsFolder(d) })),
     bots: db.bots.map(pub), conversations: db.conversations.slice().sort((a, b) => b.lastAt - a.lastAt).slice(0, 300).map(sumConv),
-    templates: DEPARTMENT_TEMPLATES }),
+    templates: DEPARTMENT_TEMPLATES, ai: engineInfo() }),
+  // Thử hỏi AI của một phòng ngay trong Khung Xây dựng, không gửi gì ra Zalo/Telegram.
+  'POST /api/departments/:id/ask': async ({ text }, { id }) => {
+    const d = need(db.departments, id);
+    if (!text?.trim()) throw httpErr(400, 'Chưa nhập câu hỏi');
+    const faq = matchFaq(d, text);
+    if (faq) return { source: 'faq', answer: render(faq.answer, d) };
+    try { const r = await aiAnswer({ dept: d, company: db.company?.name || 'công ty', text: text.trim() });
+      return r.answer ? { source: 'ai', answer: r.answer } : { source: 'handoff', answer: render(d.handoffReply || DEFAULT_HANDOFF, d), reason: r.reason }; }
+    catch (e) { throw httpErr(502, 'AI lỗi: ' + e.message); }
+  },
   'GET /api/conversations/:id': (_, { id }) => need(db.conversations, decodeURIComponent(id)),
   'POST /api/settings': ({ paused, hours }) => {
     if (paused !== undefined) db.settings.paused = !!paused;
@@ -186,8 +210,10 @@ const routes = {
       description: description || '', functions: [], autoReply: autoReply || 'Xin chào, đây là {{department}} {{company}}.' };
     db.departments.push(d); save(); return d;
   },
-  'PATCH /api/departments/:id': ({ autoReply, name, description, faqText, slaMinutes, handoffReply, routeWords }, { id }) => {
+  'PATCH /api/departments/:id': ({ autoReply, name, description, faqText, slaMinutes, handoffReply, routeWords, docs, aiEnabled }, { id }) => {
     const d = need(db.departments, id);
+    if (typeof docs === 'string') d.docs = docs.slice(0, 60000);
+    if (aiEnabled !== undefined) d.aiEnabled = !!aiEnabled;
     if (typeof faqText === 'string') d.faq = parseFaq(faqText);
     if (Number.isFinite(slaMinutes) && slaMinutes >= 5) d.slaMinutes = Math.round(slaMinutes);
     if (typeof handoffReply === 'string') d.handoffReply = handoffReply;

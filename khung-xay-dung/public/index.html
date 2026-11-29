@@ -2,20 +2,20 @@
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Khung Xây dựng · Phòng ban & Bot</title>
 <style>
-:root{--bg:#fbf7f6;--card:#fff;--ink:#2a1f22;--mut:#7a6a6e;--line:#eadfe0;--rose:#c2185b;--rose2:#fce4ec;--ok:#2e7d32;--err:#c62828;--warn:#b26a00}
-@media(prefers-color-scheme:dark){:root{--bg:#1a1416;--card:#251c1f;--ink:#f3e9eb;--mut:#a8979c;--line:#3a2d31;--rose:#f06292;--rose2:#3a1f29;--ok:#81c784;--err:#ef9a9a;--warn:#ffb74d}}
+:root{--bg:#fbf7f6;--card:#fff;--ink:#2a1f22;--mut:#7a6a6e;--line:#eadfe0;--khung-xay-dung:#c2185b;--rose2:#fce4ec;--ok:#2e7d32;--err:#c62828;--warn:#b26a00}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1416;--card:#251c1f;--ink:#f3e9eb;--mut:#a8979c;--line:#3a2d31;--khung-xay-dung:#f06292;--rose2:#3a1f29;--ok:#81c784;--err:#ef9a9a;--warn:#ffb74d}}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
 header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-h1{margin:0;font-size:20px;color:var(--rose)}main{max-width:1100px;margin:0 auto;padding:12px 16px 60px}h2{font-size:16px;margin:16px 0 8px}
-nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}nav button{border:0;background:none;padding:6px 12px;border-radius:99px;cursor:pointer}nav button.on{background:var(--rose2);color:var(--rose);font-weight:600}
-.badge{background:var(--rose);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;margin-left:4px}
+h1{margin:0;font-size:20px;color:var(--khung-xay-dung)}main{max-width:1100px;margin:0 auto;padding:12px 16px 60px}h2{font-size:16px;margin:16px 0 8px}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}nav button{border:0;background:none;padding:6px 12px;border-radius:99px;cursor:pointer}nav button.on{background:var(--rose2);color:var(--khung-xay-dung);font-weight:600}
+.badge{background:var(--khung-xay-dung);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;margin-left:4px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}.card h3{margin:0 0 4px;font-size:15px}
 .mut{color:var(--mut);font-size:13px}ul{margin:6px 0;padding-left:18px;font-size:13px}
 input,select,textarea,button{font:inherit;color:inherit}input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin:4px 0}
-button{padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer}button.p{background:var(--rose);color:#fff;border-color:var(--rose)}button.d{color:var(--err)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--rose2);color:var(--rose)}
-.ok{color:var(--ok)}.err{color:var(--err)}.warn{color:var(--warn)}details summary{cursor:pointer;color:var(--rose);font-size:13px}
+button{padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer}button.p{background:var(--khung-xay-dung);color:#fff;border-color:var(--khung-xay-dung)}button.d{color:var(--err)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--rose2);color:var(--khung-xay-dung)}
+.ok{color:var(--ok)}.err{color:var(--err)}.warn{color:var(--warn)}details summary{cursor:pointer;color:var(--khung-xay-dung);font-size:13px}
 .inbox{display:grid;grid-template-columns:320px 1fr;gap:12px;min-height:60vh}@media(max-width:760px){.inbox{grid-template-columns:1fr}}
 .list{max-height:70vh;overflow:auto}.conv{padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer}.conv.sel{background:var(--rose2)}.conv b{font-size:14px}
 .thread{display:flex;flex-direction:column;max-height:70vh}.msgs{overflow:auto;flex:1;padding:6px 0}
@@ -36,6 +36,7 @@ const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'vừa xong':m
 const dn=id=>S.departments.find(d=>d.id===id)?.name||'?';
 async function load(force){
  const a=document.activeElement; if(!force&&a&&a.matches('input,textarea,select')&&a.id!=='reply'){return}
+ if(!force&&tab==='depts')return; // tab Phòng ban đang soạn: không tự vẽ lại kẻo mất chữ đang gõ, mục đang mở, câu trả lời thử
  S=await api('GET','/api/state');
  $('#co').textContent=S.company?.name||'';
  $('#pausebar').innerHTML=S.settings.paused?`<div class="pause">⏸ Đang TẠM DỪNG: bot vẫn nhận tin nhưng không tự trả lời. <button onclick="act(()=>api('POST','/api/settings',{paused:false}))">Bật lại</button></div>`:'';
@@ -94,6 +95,13 @@ function deptView(){
   <ul>${(d.functions||[]).map(f=>`<li>${esc(f)}</li>`).join('')}</ul>
   <details><summary>Câu hỏi thường gặp (bot tự trả lời)</summary><p class="mut">Mỗi dòng: <code>từ khoá 1, từ khoá 2 => câu trả lời</code>. Khách gõ có dấu hay không dấu đều khớp. Không khớp thì bot không bịa, báo đã chuyển người.</p>
    <textarea rows="5" id="fq-${d.id}">${esc(d.faqText)}</textarea></details>
+  <details><summary>Trả lời bằng AI theo tài liệu ${d.aiEnabled?'<span class="tag">đang bật</span>':''}</summary>
+   <p class="mut">Câu nào không có trong FAQ thì AI đọc tài liệu của phòng để trả lời. Tài liệu không có thì AI không bịa, Khung Xây dựng chuyển người như cũ. Máy chạy: <b>${esc(S.ai?.engine||'')}</b> (${esc(S.ai?.model||'')}).</p>
+   <label><input type="checkbox" style="width:auto" id="ai-${d.id}" ${d.aiEnabled?'checked':''}> Bật AI cho phòng này</label>
+   <label class="mut">Tài liệu (giá, chính sách, giờ mở cửa, quy trình…). Có thể bỏ thêm file .md/.txt vào <code>${esc(d.docsFolder||'')}</code></label>
+   <textarea rows="6" id="dc-${d.id}">${esc(d.docs||'')}</textarea><p class="mut">Đang có ${d.docsChars||0} ký tự tài liệu.</p>
+   <div class="row"><input id="ask-${d.id}" placeholder="Thử hỏi như khách, vd: shop mở cửa mấy giờ?" style="flex:1"><button onclick="askDept('${d.id}')">Thử hỏi</button></div>
+   <p class="mut" id="ans-${d.id}"></p></details>
   <details><summary>Tin tự động & hạn phản hồi</summary><label class="mut">Lời chào</label><textarea rows="2" id="ar-${d.id}">${esc(d.autoReply)}</textarea>
    <label class="mut">Khi chuyển người thật</label><textarea rows="2" id="ho-${d.id}">${esc(d.handoffReply||'')}</textarea>
    <label class="mut">Hạn phản hồi (phút) — quá hạn sẽ báo đỏ</label><input type="number" id="sl-${d.id}" value="${d.slaMinutes??120}">
@@ -103,7 +111,8 @@ function deptView(){
   <input id="cname" placeholder="…hoặc tên phòng tuỳ chọn" style="width:200px"><button onclick="act(()=>api('POST','/api/departments',{name:$('#cname').value}))">+ Thêm</button></p>`:''}
  <h2>Xuất hồ sơ phòng ban</h2><div class="card"><p class="mut">Mỗi phòng ra một file <code>.md</code> (vai trò, chức năng, luật trả lời an toàn) để đọc, sửa hoặc làm lời dặn khi gắn AI.</p><input id="pdir" placeholder="Thư mục lưu (để trống = khung-xay-dung/agents)">
   <label><input type="checkbox" id="bov" style="width:auto"> ghi đè file đã có</label><p><button onclick="act(async()=>{const r=await api('POST','/api/export-profiles',{dir:$('#pdir').value,overwrite:$('#bov').checked});toast('Đã ghi '+r.written.length+', bỏ qua '+r.skipped.length+' → '+r.dir)})">Xuất hồ sơ</button></p></div>`}
-const saveDept=id=>act(async()=>{await api('PATCH','/api/departments/'+id,{faqText:$('#fq-'+id).value,autoReply:$('#ar-'+id).value,handoffReply:$('#ho-'+id).value,slaMinutes:Number($('#sl-'+id).value),routeWords:$('#rw-'+id).value.split(',')});toast('Đã lưu')});
+async function askDept(id){const o=$('#ans-'+id);o.textContent='Đang hỏi…';try{const r=await api('POST','/api/departments/'+id+'/ask',{text:$('#ask-'+id).value});o.textContent=({faq:'[FAQ] ',ai:'[AI] ',handoff:'[Chuyển người] '}[r.source]||'')+r.answer+(r.reason?' ('+r.reason+')':'')}catch(e){o.textContent='⚠️ '+e.message}}
+const saveDept=id=>act(async()=>{await api('PATCH','/api/departments/'+id,{docs:$('#dc-'+id).value,aiEnabled:$('#ai-'+id).checked,faqText:$('#fq-'+id).value,autoReply:$('#ar-'+id).value,handoffReply:$('#ho-'+id).value,slaMinutes:Number($('#sl-'+id).value),routeWords:$('#rw-'+id).value.split(',')});toast('Đã lưu')});
 
 /* ---------- Bot ---------- */
 function botView(){
