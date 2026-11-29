@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rose · Phòng ban & Bot</title>
+<style>
+:root{--bg:#fbf7f6;--card:#fff;--ink:#2a1f22;--mut:#7a6a6e;--line:#eadfe0;--rose:#c2185b;--rose2:#fce4ec;--ok:#2e7d32;--err:#c62828}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1416;--card:#251c1f;--ink:#f3e9eb;--mut:#a8979c;--line:#3a2d31;--rose:#f06292;--rose2:#3a1f29;--ok:#81c784;--err:#ef9a9a}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+h1{margin:0;font-size:22px;color:var(--rose)}main{max-width:1000px;margin:0 auto;padding:16px 16px 60px}
+section{margin-top:22px}h2{font-size:16px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h3{margin:0 0 4px;font-size:15px}.mut{color:var(--mut);font-size:13px}ul{margin:6px 0;padding-left:18px;font-size:13px}
+input,select,textarea,button{font:inherit;color:inherit}input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin:4px 0}
+button{padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer}button.p{background:var(--rose);color:#fff;border-color:var(--rose)}button.d{color:var(--err)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--rose2);color:var(--rose)}
+.ok{color:var(--ok)}.err{color:var(--err)}details summary{cursor:pointer;color:var(--rose);font-size:13px}
+.msg{border-bottom:1px solid var(--line);padding:8px 0;font-size:13px}#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;display:none}
+</style></head><body>
+<header><h1>🌹 Rose</h1><span class="mut">Phòng ban doanh nghiệp & kết nối bot Zalo / Telegram · chạy trên máy chị</span></header>
+<main id="app">Đang tải…</main><div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S, inputFocus=false;
+async function api(m,u,b){const r=await fetch(u,{method:m,headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3500)}
+async function act(fn){try{await fn();await load(true)}catch(e){toast('⚠️ '+e.message)}}
+async function load(force){if(!force&&document.activeElement?.matches('input,textarea,select'))return;S=await api('GET','/api/state');render()}
+function render(){
+ if(!S.company){$('#app').innerHTML=`<section class="card"><h2>1. Tạo doanh nghiệp & bộ phòng ban</h2>
+  <input id="cn" placeholder="Tên doanh nghiệp, vd: Công ty Hoa Hồng">
+  <p class="mut">Chọn phòng ban (đã chọn sẵn nhóm cơ bản mọi doanh nghiệp đều cần):</p>
+  ${S.templates.map(t=>`<label style="display:block"><input type="checkbox" style="width:auto" class="tk" value="${t.key}" ${t.core?'checked':''}> ${t.icon} <b>${esc(t.name)}</b> <span class="mut">— ${esc(t.description)}</span></label>`).join('')}
+  <p><button class="p" onclick="mk()">Tạo doanh nghiệp</button></p></section>`;return}
+ const dn=id=>S.departments.find(d=>d.id===id)?.name||'?';
+ const free=S.templates.filter(t=>!S.departments.some(d=>d.key===t.key));
+ $('#app').innerHTML=`<h2 style="font-size:19px">${esc(S.company.name)}</h2>
+ <section><h2>Phòng ban (${S.departments.length})</h2><div class="grid">${S.departments.map(d=>{const bs=S.bots.filter(b=>b.departmentId===d.id);return `<div class="card">
+  <h3>${d.icon||'🏢'} ${esc(d.name)}</h3><div class="mut">${esc(d.description)}</div>
+  <ul>${(d.functions||[]).map(f=>`<li>${esc(f)}</li>`).join('')}</ul>
+  <details><summary>Tin nhắn tự động trả lời</summary><textarea rows="3" id="ar-${d.id}">${esc(d.autoReply)}</textarea>
+   <div class="row"><button onclick="act(()=>api('PATCH','/api/departments/${d.id}',{autoReply:$('#ar-${d.id}').value}).then(()=>toast('Đã lưu')))">Lưu</button><span class="mut">{{company}}, {{department}} được thay tự động</span></div></details>
+  <div class="row" style="margin-top:8px">${bs.map(b=>`<span class="tag">${b.platform==='zalo'?'Zalo':'Telegram'}: ${esc(b.label)}</span>`).join('')||'<span class="mut">Chưa có bot</span>'}
+   <button class="d" style="margin-left:auto" onclick="if(confirm('Xoá phòng ban và bot của nó?'))act(()=>api('DELETE','/api/departments/${d.id}'))">Xoá</button></div></div>`}).join('')}</div>
+  ${free.length?`<p class="row"><select id="addt" style="width:auto">${free.map(t=>`<option value="${t.key}">${esc(t.name)}</option>`).join('')}</select><button onclick="act(()=>api('POST','/api/departments',{key:$('#addt').value}))">+ Thêm phòng chuẩn</button>
+   <input id="cname" placeholder="…hoặc tên phòng tuỳ chọn" style="width:200px"><button onclick="act(()=>api('POST','/api/departments',{name:$('#cname').value}))">+ Thêm</button></p>`:''}
+ </section>
+ <section><h2>Kết nối bot cho phòng ban</h2><div class="card">
+  <div class="row"><select id="bp" style="width:auto"><option value="zalo">Zalo Bot</option><option value="telegram">Telegram Bot</option></select>
+  <select id="bd" style="width:auto">${S.departments.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
+  <input id="bt" type="password" autocomplete="off" placeholder="Bot token">
+  <input id="bl" placeholder="Tên hiển thị (không bắt buộc)">
+  <button class="p" onclick="addBot()">Kiểm tra & kết nối</button>
+  <details><summary>Lấy token ở đâu?</summary><ul>
+   <li><b>Zalo:</b> mở Zalo → tìm "Zalo Bot Manager" (OA) → Tạo bot → nhận token qua tin nhắn. Tài liệu: <a href="https://bot.zaloplatforms.com/docs" target="_blank" rel="noopener">bot.zaloplatforms.com/docs</a></li>
+   <li><b>Telegram:</b> chat với <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> → /newbot → nhận token.</li>
+   <li>Rose nhận tin bằng long polling nên <b>không cần domain/HTTPS</b>; chỉ cần máy đang chạy Rose. Token chỉ lưu ở <code>rose/data/rose.json</code> trên máy chị.</li></ul></details></div>
+  <div class="grid" style="margin-top:12px">${S.bots.map(b=>`<div class="card"><h3>${b.platform==='zalo'?'Zalo':'Telegram'} · ${esc(b.label)}</h3>
+   <div class="mut">Phòng: ${esc(dn(b.departmentId))} · token ${esc(b.token)}</div>
+   <div>${b.running?'<span class="ok">● đang nhận tin</span>':'<span class="mut">○ đã dừng</span>'} ${b.error?`<div class="err">${esc(b.error)}</div>`:''}</div>
+   <div class="row" style="margin-top:6px"><button onclick="act(()=>api('POST','/api/bots/${b.id}/toggle',{run:${!b.running}}))">${b.running?'Dừng':'Bật'}</button>
+   <label><input type="checkbox" style="width:auto" ${b.autoReply?'checked':''} onchange="act(()=>api('PATCH','/api/bots/${b.id}',{autoReply:this.checked}))"> tự trả lời</label>
+   <button class="d" style="margin-left:auto" onclick="if(confirm('Gỡ bot này?'))act(()=>api('DELETE','/api/bots/${b.id}'))">Gỡ</button></div></div>`).join('')}</div></section>
+ <section><h2>Tin nhắn gần đây</h2><div class="card">${S.inbox.map(m=>`<div class="msg"><b>${esc(m.department)}</b> · ${m.platform} · ${new Date(m.at).toLocaleTimeString('vi-VN')} — <b>${esc(m.from)}</b>: ${esc(m.text)}${m.reply?`<div class="mut">↳ ${esc(m.reply)}</div>`:''}${m.error?`<div class="err">↳ lỗi gửi: ${esc(m.error)}</div>`:''}</div>`).join('')||'<span class="mut">Chưa có tin nhắn. Nhắn thử cho bot của chị nhé.</span>'}</div></section>`}
+function mk(){act(()=>api('POST','/api/company',{name:$('#cn').value,keys:[...document.querySelectorAll('.tk:checked')].map(x=>x.value)}))}
+function addBot(){act(async()=>{await api('POST','/api/bots',{platform:$('#bp').value,departmentId:$('#bd').value,token:$('#bt').value,label:$('#bl').value});toast('✅ Đã kết nối')})}
+load(true);setInterval(load,4000);
+</script></body></html>
