@@ -1,4 +1,4 @@
-# Cài (hoặc gỡ với -Go) lối tắt Startup để Khung Xây dựng tự bật ẩn khi đăng nhập Windows.
+﻿# Cài (hoặc gỡ với -Go) lối tắt Startup để Khung Xây dựng tự bật ẩn khi đăng nhập Windows.
 param([switch]$Go)
 $app = Split-Path -Parent $PSScriptRoot
 $lnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'KhungXayDung.lnk'

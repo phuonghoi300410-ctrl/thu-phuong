@@ -55,3 +55,9 @@ Có FAQ khớp → trả lời FAQ. Chỉ chào → lời chào của phòng. Ph
 - Chỉ nhận tin khi máy chạy Khung Xây dựng đang bật. Mỗi token chỉ chạy được ở một nơi (trùng sẽ lỗi 409; Khung Xây dựng chặn kết nối trùng).
 - Zalo: tài khoản nhóm đặc biệt (trẻ em…) trả sự kiện `message.unsupported.received` → Khung Xây dựng không trả lời.
 - Test không cần mạng: `KHUNG_ZALO_BASE` / `KHUNG_TELEGRAM_BASE` trỏ tới server giả.
+
+## Gói cài cho doanh nghiệp khác
+- `node cai-dat/dong-goi.mjs` → `dist/khung-xay-dung-<phiên bản>.zip`. Chỉ lấy file trong danh sách cho phép; không có `data/`, `tai-lieu/` thật, `.env`, `tien-do.json`, `agents/`, `BAN-GIAO.md`; dừng nếu thấy chuỗi giống token.
+- Khách mở gói bằng Claude Code: `CLAUDE.md` dặn trợ lý dẫn đường, `BAT-DAU-TAI-DAY.md` cho khách, 6 chặng trong `huong-dan/`, máy kiểm `node cai-dat/kiem.mjs <chặng>`, tiến độ `tien-do.json` (mẫu ở `cai-dat/tien-do.mau.json`).
+- Chạy cả ngày: Windows `cai-dat/tu-bat-windows.ps1` (gỡ: `-Go`); VPS `sudo bash cai-dat/cai-vps.sh` (systemd, xem `huong-dan/vps.md`).
+- Biến môi trường đặt trong `.env` (mẫu `.env.mau`), app tự đọc.

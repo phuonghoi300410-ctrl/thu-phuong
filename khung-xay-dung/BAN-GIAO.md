@@ -35,3 +35,7 @@ e) Chị chưa trả lời câu "chép ra `E:\Rose`?": tạm thời **để sau*
 - Zalo cá nhân (API không chính thức) **chưa làm**, có thể bị khoá tài khoản. Nếu làm: tắt sẵn, dùng số đăng ký tên công ty, không nhắn trước, không hàng loạt, tách hai số (nội bộ và chăm sóc khách). Khách chỉ nhắn riêng thì dùng Zalo Bot chính thức.
 - Bot đọc tin nhóm và gửi cho AI: không đưa vào nhóm nhạy cảm (lương, hợp đồng).
 - Bản quyền: phần học từ Javis OS là MIT (giữ `NOTICE.md`). Phần Phanes SME thuộc bản quyền Phạm Duy Anh: không chép nguyên tài liệu/mã riêng của Phanes vào gói bán; chị nên đọc điều khoản gói Phanes trước khi bán lại.
+
+## 5. Phiên laptop đã làm (29/11/2026)
+- Gói cài (mục 3b) và hướng dẫn VPS (mục 3c): xong. Thử: gói sạch giải nén chạy đạt máy kiểm chặng 1 đến 4 với bot Telegram giả; `cai-vps.sh` chạy thật trên Ubuntu 24.04 (máy box), app tự bật lại sau khi bị tắt ngang; script tự bật Windows thử cài rồi gỡ. Bản thử trên box đã gỡ sạch.
+- Chưa làm: 3a (bot thật, cần chị tạo bot và dán token), 3d (lên Drive, chờ ổn định), AI trên VPS cần `claude setup-token` hoặc khoá API (chưa thử, cần chị đăng nhập).
