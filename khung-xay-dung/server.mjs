@@ -544,6 +544,9 @@ const routes = {
 // Đường không cần đăng nhập: so KHỚP NGUYÊN, không so tiền tố (bài học Javis: tiền tố "/chat" mở luôn "/chatbots").
 const PUBLIC_API = new Set(['GET /api/auth/me', 'POST /api/auth/setup', 'POST /api/auth/login', 'POST /api/auth/logout', 'GET /api/health']);
 
+// KHUNG_PUBLIC_HOST: danh sách tên miền, cách nhau dấu phẩy; mục bắt đầu bằng "." nhận mọi tên con (vd .trycloudflare.com).
+const PUBLIC_HOSTS = String(process.env.KHUNG_PUBLIC_HOST || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
+function isPublicHost(h) { return !!h && PUBLIC_HOSTS.some((p) => (p.startsWith('.') ? h.endsWith(p) && h.length > p.length : h === p)); }
 function httpErr(code, message) { return Object.assign(new Error(message), { code }); }
 function need(list, id) { const x = list.find((i) => i.id === id); if (!x) throw httpErr(404, 'Không tìm thấy'); return x; }
 function match(method, url) {
@@ -561,8 +564,10 @@ const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), url = u.pathname;
   const send = (code, body, type = 'application/json', extra = {}) => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', ...extra }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
   // Chặn trang web lạ gọi API local (CSRF/DNS-rebinding): chỉ nhận Host là localhost.
-  const host = (req.headers.host || '').replace(/:\d+$/, '');
-  if (!['localhost', '127.0.0.1', 'khung.localhost'].includes(host)) return send(403, { error: 'Host không hợp lệ' });
+  const host = (req.headers.host || '').replace(/:\d+$/, '').toLowerCase();
+  // Mở ra ngoài (điện thoại) qua đường hầm https: tên miền phải nằm trong KHUNG_PUBLIC_HOST.
+  const remote = isPublicHost(host);
+  if (!remote && !['localhost', '127.0.0.1', 'khung.localhost'].includes(host)) return send(403, { error: 'Host không hợp lệ' });
   if (url.startsWith('/api/')) {
     const r = match(req.method, url);
     if (!r) return send(404, { error: 'Không có API này' });
@@ -570,12 +575,16 @@ const server = http.createServer(async (req, res) => {
       return send(403, { error: 'Origin không hợp lệ' });
     const token = auth.cookieToken(req), realUser = auth.sessionUser(db, token);
     const openMode = db.users.length === 0 && !db.auth.setupDone; // chưa có chủ: chạy như trước, giao diện nhắc bật đăng nhập
-    const ctx = { req, ip: req.socket.remoteAddress || '', token, realUser, openMode, user: realUser || (openMode ? OPEN_OWNER : null), query: u.searchParams };
+    // Từ ngoài vào: không bao giờ chạy chế độ mở và không cho tạo chủ (người lạ có thể giành quyền chủ).
+    if (remote && openMode && r.key !== 'GET /api/health')
+      return send(403, { error: 'App chưa bật đăng nhập nên chưa mở ra ngoài. Tạo tài khoản chủ ở máy chạy app (localhost) trước.' });
+    const ip = remote ? String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress || '') : (req.socket.remoteAddress || '');
+    const ctx = { req, ip, remote, token, realUser, openMode: remote ? false : openMode, user: realUser || (openMode && !remote ? OPEN_OWNER : null), query: u.searchParams };
     if (!ctx.user && !PUBLIC_API.has(r.key)) return send(401, { error: 'Cần đăng nhập', login: true });
     try {
       let raw = ''; for await (const c of req) raw += c;
       const out = (await r.fn(raw ? JSON.parse(raw) : {}, r.params, ctx)) ?? {};
-      const extra = ctx.setCookie ? { 'set-cookie': ctx.setCookie } : {};
+      const extra = ctx.setCookie ? { 'set-cookie': ctx.setCookie + (remote ? '; Secure' : '') } : {};
       if (out.__csv !== undefined) { res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="khach-hang.csv"', ...extra }); return res.end(out.__csv); }
       send(200, out, 'application/json', extra);
     } catch (e) { send(e.code >= 400 && e.code < 600 ? e.code : 500, { error: e.message }); }
