@@ -37,7 +37,7 @@ if (s && chang === 6) {
   check(any.length >= 1, `${any.length} bot đang chạy`, 'Không có bot nào đang chạy');
   let auto = false;
   if (process.platform === 'win32') auto = fs.existsSync(`${process.env.APPDATA}\Microsoft\Windows\Start Menu\Programs\Startup\KhungXayDung.lnk`);
-  else { try { auto = execFileSync('systemctl', ['is-enabled', 'khung-xay-dung'], { encoding: 'utf8' }).trim() === 'enabled'; } catch {} }
+  else { try { auto = execFileSync('systemctl', ['is-enabled', process.env.KHUNG_NAME || 'khung-xay-dung'], { encoding: 'utf8' }).trim() === 'enabled'; } catch {} }
   check(auto, 'Đã cài tự bật', 'Chưa cài tự bật (Windows: cai-dat/tu-bat-windows.ps1; VPS: cai-dat/cai-vps.sh)');
 }
 for (const m of ok) console.log('  ✓ ' + m);
