@@ -10,10 +10,11 @@ const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ver = JSON.parse(fs.readFileSync(path.join(APP, 'package.json'), 'utf8')).version;
 const name = `khung-xay-dung-${ver}`, DIST = path.join(APP, 'dist'), OUT = path.join(DIST, name);
 const ALLOW = ['server.mjs', 'package.json', 'lib', 'public', 'cai-dat', 'huong-dan', 'tai-lieu/README.md',
-  'CLAUDE.md', 'BAT-DAU-TAI-DAY.md', 'SKILL.md', 'NOTICE.md', '.env.mau', '.gitignore'];
+  'CLAUDE.md', 'BAT-DAU-TAI-DAY.md', 'SKILL.md', 'NOTICE.md', '.env.mau', '.gitignore', '.gitattributes'];
 const DENY = [/(^|\/)data\//, /(^|\/)\.env$/, /tien-do\.json$/, /chay-an\.vbs$/, /(^|\/)agents\//, /\.tmp$/];
 // Dấu hiệu khoá bị lọt: token Telegram, khoá Anthropic, token Claude.
 const SECRET = [/\b\d{6,12}:[A-Za-z0-9_-]{30,}\b/, /sk-ant-[A-Za-z0-9_-]{20,}/, /CLAUDE_CODE_OAUTH_TOKEN=[A-Za-z0-9_-]{20,}/];
+const CRLF = /\r\n/g;
 
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 const copied = [];
@@ -21,7 +22,8 @@ function copy(rel) {
   const src = path.join(APP, rel), st = fs.statSync(src);
   if (st.isDirectory()) { for (const f of fs.readdirSync(src)) copy(path.posix.join(rel, f)); return; }
   if (DENY.some((re) => re.test(rel))) return;
-  const text = fs.readFileSync(src);
+  let text = fs.readFileSync(src);
+  if (/\.(sh|service)$/.test(rel)) text = Buffer.from(text.toString('utf8').replace(CRLF, '\n')); // chạy trên Linux: bắt buộc LF
   if (SECRET.some((re) => re.test(text.toString('utf8')))) { console.error(`DỪNG: ${rel} có chuỗi giống khoá/token. Gỡ ra rồi đóng gói lại.`); process.exit(1); }
   fs.mkdirSync(path.dirname(path.join(OUT, rel)), { recursive: true });
   fs.writeFileSync(path.join(OUT, rel), text); copied.push(rel);
