@@ -16,15 +16,21 @@ if need_node; then
   apt-get update -y && apt-get install -y nodejs
 fi
 echo "Node $(node -v)"
+command -v curl >/dev/null || apt-get install -y curl
 
 [ -f "$APP/.env" ] || { cp "$APP/.env.mau" "$APP/.env"; echo "== Tạo .env từ .env.mau"; }
 chown -R "$USER_RUN" "$APP"; chmod 600 "$APP/.env"
 
 sed -e "s#__APP__#$APP#g" -e "s#__USER__#$USER_RUN#g" "$APP/cai-dat/khung-xay-dung.service" > /etc/systemd/system/khung-xay-dung.service
 systemctl daemon-reload
-systemctl enable --now khung-xay-dung
-sleep 2
-systemctl --no-pager --lines=5 status khung-xay-dung || true
+systemctl enable khung-xay-dung
+systemctl restart khung-xay-dung
+PORT="$(grep -E '^PORT=' "$APP/.env" | tail -1 | cut -d= -f2)"; PORT="${PORT:-4747}"
+for i in $(seq 1 15); do curl -fs -o /dev/null "http://localhost:$PORT/" && break; sleep 1; done
+if ! curl -fs -o /dev/null "http://localhost:$PORT/"; then
+  echo "LỖI: app chưa chạy. Nhật ký:"; journalctl -u khung-xay-dung -n 20 --no-pager; exit 1
+fi
 echo
-echo "Xong. App chỉ nghe trong VPS (127.0.0.1:${PORT:-4747}). Mở giao diện từ máy mình bằng đường hầm SSH:"
-echo "  ssh -L 4747:localhost:4747 $USER_RUN@<địa-chỉ-VPS>   rồi mở http://localhost:4747"
+echo "Xong: app chạy ở 127.0.0.1:$PORT trong VPS, tự bật lại khi VPS khởi động hoặc app dừng."
+echo "Mở giao diện từ máy mình bằng đường hầm SSH:"
+echo "  ssh -L $PORT:localhost:$PORT $USER_RUN@<địa-chỉ-VPS>   rồi mở http://localhost:$PORT"

@@ -13,7 +13,6 @@ Restart=always
 RestartSec=5
 # Biến môi trường đọc từ __APP__/.env (app tự đọc). Không ghi khoá vào file này.
 NoNewPrivileges=true
-PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target
