@@ -34,8 +34,11 @@ fs.writeFileSync(path.join(OUT, 'PHIEN-BAN.txt'), `Khung Xây dựng ${ver}\nĐ�
 
 const zip = path.join(DIST, name + '.zip');
 fs.rmSync(zip, { force: true });
-// Windows: dùng tar có sẵn của Windows (tar của Git Bash không tạo được zip). macOS: tar. Linux: zip.
-const tar = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
-try { execFileSync(tar, ['-a', '-c', '-f', name + '.zip', name], { cwd: DIST }); }
-catch { execFileSync('zip', ['-qr', name + '.zip', name], { cwd: DIST }); }
+// Windows: tar.exe của Windows (tar của Git Bash không tạo được zip). macOS: tar (bsdtar). Linux: zip, thiếu thì python3.
+// GNU tar trên Linux KHÔNG tạo zip (nó ghi tar mang đuôi .zip), nên Linux không dùng tar.
+const run = (cmd, args) => execFileSync(cmd, args, { cwd: DIST, stdio: 'ignore' });
+if (process.platform === 'win32') run(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe'), ['-a', '-c', '-f', name + '.zip', name]);
+else if (process.platform === 'darwin') run('tar', ['-a', '-c', '-f', name + '.zip', name]);
+else { try { run('zip', ['-qr', name + '.zip', name]); } catch { run('python3', ['-m', 'zipfile', '-c', name + '.zip', name]); } }
+if (fs.readFileSync(zip).subarray(0, 2).toString() !== 'PK') { console.error('DỪNG: file tạo ra không phải zip.'); process.exit(1); }
 console.log(`Đã đóng gói ${copied.length + 1} file → ${zip}`);
