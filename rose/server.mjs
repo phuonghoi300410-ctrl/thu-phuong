@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { DEPARTMENT_TEMPLATES } from './lib/departments.mjs';
 import { load, save, uid } from './lib/store.mjs';
 import * as conn from './lib/connectors.mjs';
+import { exportAgents } from './lib/phanes.mjs';
 
 const PORT = Number(process.env.PORT || 4747);
 const HOST = '127.0.0.1'; // chỉ máy chị truy cập được — token bot nằm ở đây
@@ -92,6 +93,13 @@ const routes = {
   'POST /api/bots/:id/toggle': ({ run: on }, { id }) => { const b = need(db.bots, id); on ? run(b) : stop(id); return pub(b); },
   'PATCH /api/bots/:id': ({ autoReply }, { id }) => { const b = need(db.bots, id); b.autoReply = !!autoReply; save(); return pub(b); },
   'DELETE /api/bots/:id': (_, { id }) => { need(db.bots, id); stop(id); db.bots = db.bots.filter((b) => b.id !== id); save(); return { ok: true }; },
+  // Xuất mỗi phòng thành file Agent chuẩn Phanes: <brainDir>/agents/<slug>.md
+  'POST /api/export-phanes': ({ brainDir, overwrite }) => {
+    if (!db.company) throw httpErr(400, 'Chưa tạo doanh nghiệp');
+    if (!brainDir?.trim()) throw httpErr(400, 'Thiếu đường dẫn brain');
+    try { return exportAgents(brainDir.trim(), db.departments, db.company.name, !!overwrite); }
+    catch (e) { throw httpErr(400, 'Không ghi được: ' + e.message); }
+  },
   'POST /api/bots/:id/send': async ({ chatId, text }, { id }) => {
     const b = need(db.bots, id);
     if (!chatId || !text) throw httpErr(400, 'Thiếu chatId hoặc text');

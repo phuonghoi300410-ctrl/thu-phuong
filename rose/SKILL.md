@@ -26,6 +26,7 @@ cd rose && npm start        # đổi cổng: PORT=5000 npm start
 - `server.mjs` — HTTP server + REST API (`/api/state|company|departments|bots`), chỉ nghe `127.0.0.1`, chặn Host/Origin lạ.
 - `lib/departments.mjs` — mẫu phòng ban (sửa file này để đổi bộ chuẩn).
 - `lib/connectors.mjs` — Zalo & Telegram: `verify`, `send`, `startPolling`. Muốn thêm kênh (Messenger…) thì thêm vào đây.
+- `lib/phanes.mjs` — xuất phòng ban thành Agent chuẩn Phanes (`<brain>/agents/<slug>.md`); trong Phanes, trang Chatbot gắn bot Zalo/Telegram vào Agent.
 - `lib/store.mjs` — lưu `data/rose.json` (quyền 0600, đã `.gitignore`; chứa token — không commit/chia sẻ).
 - `public/index.html` — giao diện.
 
