@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rose · Phòng ban & Bot</title>
+<title>Khung Xây dựng · Phòng ban & Bot</title>
 <style>
 :root{--bg:#fbf7f6;--card:#fff;--ink:#2a1f22;--mut:#7a6a6e;--line:#eadfe0;--rose:#c2185b;--rose2:#fce4ec;--ok:#2e7d32;--err:#c62828;--warn:#b26a00}
 @media(prefers-color-scheme:dark){:root{--bg:#1a1416;--card:#251c1f;--ink:#f3e9eb;--mut:#a8979c;--line:#3a2d31;--rose:#f06292;--rose2:#3a1f29;--ok:#81c784;--err:#ef9a9a;--warn:#ffb74d}}
@@ -24,7 +24,7 @@ button{padding:7px 12px;border-radius:8px;border:1px solid var(--line);backgroun
 .stat{font-size:26px;font-weight:700}#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;display:none;z-index:9}
 .pause{background:var(--err);color:#fff;padding:8px 16px;text-align:center}
 </style></head><body>
-<header><h1>🌹 Rose</h1><span class="mut" id="co"></span><nav id="nav"></nav></header>
+<header><h1>Khung Xây dựng</h1><span class="mut" id="co"></span><nav id="nav"></nav></header>
 <div id="pausebar"></div><main id="app">Đang tải…</main><div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -101,7 +101,7 @@ function deptView(){
   <div class="row"><button onclick="saveDept('${d.id}')">Lưu</button><span class="tag">${bs.length} bot</span><button class="d" style="margin-left:auto" onclick="if(confirm('Xoá phòng ban và bot của nó?'))act(()=>api('DELETE','/api/departments/${d.id}'))">Xoá</button></div></div>`}).join('')}</div>
  ${free.length?`<p class="row"><select id="addt" style="width:auto">${free.map(t=>`<option value="${t.key}">${esc(t.name)}</option>`).join('')}</select><button onclick="act(()=>api('POST','/api/departments',{key:$('#addt').value}))">+ Thêm phòng chuẩn</button>
   <input id="cname" placeholder="…hoặc tên phòng tuỳ chọn" style="width:200px"><button onclick="act(()=>api('POST','/api/departments',{name:$('#cname').value}))">+ Thêm</button></p>`:''}
- <h2>Xuất hồ sơ phòng ban</h2><div class="card"><p class="mut">Mỗi phòng ra một file <code>.md</code> (vai trò, chức năng, luật trả lời an toàn) để đọc, sửa hoặc làm lời dặn khi gắn AI.</p><input id="pdir" placeholder="Thư mục lưu (để trống = rose/agents)">
+ <h2>Xuất hồ sơ phòng ban</h2><div class="card"><p class="mut">Mỗi phòng ra một file <code>.md</code> (vai trò, chức năng, luật trả lời an toàn) để đọc, sửa hoặc làm lời dặn khi gắn AI.</p><input id="pdir" placeholder="Thư mục lưu (để trống = khung-xay-dung/agents)">
   <label><input type="checkbox" id="bov" style="width:auto"> ghi đè file đã có</label><p><button onclick="act(async()=>{const r=await api('POST','/api/export-profiles',{dir:$('#pdir').value,overwrite:$('#bov').checked});toast('Đã ghi '+r.written.length+', bỏ qua '+r.skipped.length+' → '+r.dir)})">Xuất hồ sơ</button></p></div>`}
 const saveDept=id=>act(async()=>{await api('PATCH','/api/departments/'+id,{faqText:$('#fq-'+id).value,autoReply:$('#ar-'+id).value,handoffReply:$('#ho-'+id).value,slaMinutes:Number($('#sl-'+id).value),routeWords:$('#rw-'+id).value.split(',')});toast('Đã lưu')});
 
@@ -112,7 +112,7 @@ function botView(){
   <input id="bt" type="password" autocomplete="off" placeholder="Bot token"><input id="bl" placeholder="Tên hiển thị (không bắt buộc)">
   <button class="p" onclick="act(async()=>{await api('POST','/api/bots',{platform:$('#bp').value,departmentId:$('#bd').value,token:$('#bt').value,label:$('#bl').value});toast('✅ Đã kết nối')})">Kiểm tra & kết nối</button>
   <details><summary>Lấy token ở đâu?</summary><ul><li><b>Zalo:</b> mở Zalo → tìm "Zalo Bot Manager" → Tạo bot → nhận token qua tin nhắn. <a href="https://bot.zaloplatforms.com/docs" target="_blank" rel="noopener">Tài liệu</a></li>
-  <li><b>Telegram:</b> chat với <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> → /newbot.</li><li>Rose nhận tin bằng long polling nên <b>không cần domain/HTTPS</b>; mỗi token chỉ chạy được ở một nơi. Token lưu ở <code>rose/data/rose.json</code> trên máy chị.</li></ul></details></div>
+  <li><b>Telegram:</b> chat với <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> → /newbot.</li><li>Khung Xây dựng nhận tin bằng long polling nên <b>không cần domain/HTTPS</b>; mỗi token chỉ chạy được ở một nơi. Token lưu ở <code>khung-xay-dung/data/khung.json</code> trên máy chị.</li></ul></details></div>
  <div class="grid" style="margin-top:12px">${S.bots.map(b=>`<div class="card"><h3>${b.platform==='zalo'?'Zalo':'Telegram'} · ${esc(b.label)}</h3><div class="mut">Phòng: ${esc(dn(b.departmentId))} · token ${esc(b.token)}</div>
   <div>${!b.running?'<span class="mut">○ đã dừng</span>':b.state==='polling'?'<span class="ok">● đang nhận tin</span>':b.state==='conflict'?'<span class="err">● xung đột token</span>':b.state==='error'?'<span class="err">● lỗi</span>':'<span class="mut">◌ đang khởi động…</span>'} ${b.error?`<div class="err">${esc(b.error)}</div>`:''}</div>
   <div class="row" style="margin-top:6px"><select style="width:auto" onchange="act(()=>api('PATCH','/api/bots/${b.id}',{mode:this.value}))"><option value="public" ${b.mode!=='pairing'?'selected':''}>Ai nhắn cũng trả lời (khách)</option><option value="pairing" ${b.mode==='pairing'?'selected':''}>Chỉ người được cho phép (nội bộ)</option></select></div>

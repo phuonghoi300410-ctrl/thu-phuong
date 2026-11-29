@@ -1,7 +1,7 @@
 // Telegram Bot API: https://core.telegram.org/bots/api
 import { splitText, sleep, classifyError } from '../gateway.mjs';
 
-const BASE = () => process.env.ROSE_TELEGRAM_BASE || 'https://api.telegram.org';
+const BASE = () => process.env.KHUNG_TELEGRAM_BASE || 'https://api.telegram.org';
 export const MAX_TIN = 3500; // trần 4096, chừa chỗ an toàn
 
 async function api(token, method, payload = {}, signal) {

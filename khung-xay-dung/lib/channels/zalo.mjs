@@ -5,7 +5,7 @@
 //  3. Tin tối đa 2000 ký tự. 4. Không sửa/xoá được tin. 5. Mỗi lần getUpdates trả một sự kiện.
 import { Dedupe, splitText, sleep, classifyError } from '../gateway.mjs';
 
-const BASE = () => process.env.ROSE_ZALO_BASE || 'https://bot-api.zaloplatforms.com';
+const BASE = () => process.env.KHUNG_ZALO_BASE || 'https://bot-api.zaloplatforms.com';
 export const MAX_TIN = 1900; // trần thật 2000, chừa chỗ an toàn
 const NEED_OWNER = new Set([401, 403, 404, 429]);
 const IDLE_CODES = new Set([408, 504]);

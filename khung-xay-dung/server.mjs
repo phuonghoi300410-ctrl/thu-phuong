@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Rose — tạo phòng ban & kết nối bot Zalo / Telegram cho doanh nghiệp. Chạy local, không phụ thuộc thư viện.
+// Khung Xây dựng — tạo phòng ban & kết nối bot Zalo / Telegram cho doanh nghiệp. Chạy local, không phụ thuộc thư viện.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -233,7 +233,7 @@ const routes = {
     save(); return pub(b);
   },
   'DELETE /api/bots/:id': (_, { id }) => { need(db.bots, id); stop(id); db.bots = db.bots.filter((b) => b.id !== id); save(); return { ok: true }; },
-  // Xuất hồ sơ vai từng phòng ban ra file .md (mặc định rose/agents/).
+  // Xuất hồ sơ vai từng phòng ban ra file .md (mặc định khung-xay-dung/agents/).
   'POST /api/export-profiles': ({ dir, overwrite }) => {
     if (!db.company) throw httpErr(400, 'Chưa tạo doanh nghiệp');
     try { return exportProfiles(dir?.trim() || path.join(path.dirname(fileURLToPath(import.meta.url)), 'agents'), db.departments, db.company.name, !!overwrite); }
@@ -265,7 +265,7 @@ const server = http.createServer(async (req, res) => {
   const send = (code, body, type = 'application/json') => { res.writeHead(code, { 'content-type': type }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
   // Chặn trang web lạ gọi API local (CSRF/DNS-rebinding): chỉ nhận Host là localhost.
   const host = (req.headers.host || '').replace(/:\d+$/, '');
-  if (!['localhost', '127.0.0.1', 'rose.localhost'].includes(host)) return send(403, { error: 'Host không hợp lệ' });
+  if (!['localhost', '127.0.0.1', 'khung.localhost'].includes(host)) return send(403, { error: 'Host không hợp lệ' });
   if (url.startsWith('/api/')) {
     const r = match(req.method, url);
     if (!r) return send(404, { error: 'Không có API này' });
@@ -285,7 +285,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`🌹 Rose đang chạy: http://localhost:${PORT}  (hoặc http://rose.localhost:${PORT})`);
+  console.log(`Khung Xây dựng đang chạy: http://localhost:${PORT}  (hoặc http://khung.localhost:${PORT})`);
   for (const b of db.bots) run(b); // bật lại các bot đã kết nối
 });
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const id of [...channels.keys()]) stop(id); process.exit(0); });

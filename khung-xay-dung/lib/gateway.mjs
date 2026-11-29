@@ -1,5 +1,5 @@
 // Phần dùng chung của mọi kênh bot. Công thức học từ lớp cổng bot của Javis OS (MIT, xem NOTICE.md),
-// viết lại cho Rose, không phụ thuộc Phanes.
+// viết lại cho Khung Xây dựng, không phụ thuộc Phanes.
 
 // Cắt tin dài theo trần của nền tảng, ưu tiên cắt ở xuống dòng / khoảng trắng để không gãy giữa chữ.
 export function splitText(text, max) {
@@ -48,13 +48,13 @@ export const sleep = (ms, signal) => new Promise((res) => {
 
 // Lỗi kỹ thuật → câu tiếng người, nói thẳng việc chủ cần làm (đèn đỏ chỉ khi chủ phải ra tay).
 export function classifyError({ code, description, network }) {
-  if (network) return { kind: 'network', needsOwner: false, message: `Không nối được ra nền tảng (${description}). Kiểm tra Internet của máy chạy Rose.` };
+  if (network) return { kind: 'network', needsOwner: false, message: `Không nối được ra nền tảng (${description}). Kiểm tra Internet của máy chạy Khung Xây dựng.` };
   switch (code) {
     case 401: return { kind: 'auth', needsOwner: true, message: 'Token sai hoặc đã bị đặt lại. Lấy token mới rồi gỡ và kết nối lại bot.' };
     case 403: return { kind: 'forbidden', needsOwner: true, message: 'Nền tảng từ chối bot này (bị chặn hoặc bị khoá). Kiểm tra bot ở trang quản lý của nền tảng.' };
     case 404: return { kind: 'gone', needsOwner: true, message: 'Không tìm thấy bot: token sai hoặc bot đã bị xoá.' };
     case 409: return { kind: 'conflict', needsOwner: true, message: 'Token này đang được chạy ở nơi khác (hoặc còn webhook). Mỗi token chỉ chạy được ở một nơi.' };
-    case 429: return { kind: 'rate', needsOwner: false, message: 'Gọi quá dày, nền tảng bắt chờ. Rose tự nghỉ rồi thử lại.' };
+    case 429: return { kind: 'rate', needsOwner: false, message: 'Gọi quá dày, nền tảng bắt chờ. Khung Xây dựng tự nghỉ rồi thử lại.' };
     default: return { kind: 'other', needsOwner: false, message: description || `Lỗi ${code ?? ''}`.trim() };
   }
 }

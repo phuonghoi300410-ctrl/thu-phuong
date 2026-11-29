@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data');
-const FILE = process.env.ROSE_DATA || path.join(DIR, 'rose.json');
+const FILE = process.env.KHUNG_DATA || path.join(DIR, 'khung.json');
 const EMPTY = { company: null, departments: [], bots: [], inbox: [] };
 
 let db;

@@ -1,5 +1,5 @@
 // Hồ sơ vai của từng phòng ban (file .md thường) — dùng làm "lời dặn" khi gắn AI trả lời,
-// hoặc để người đọc/sửa. Hoàn toàn của Rose, không phụ thuộc hệ thống nào khác.
+// hoặc để người đọc/sửa. Hoàn toàn của Khung Xây dựng, không phụ thuộc hệ thống nào khác.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -16,7 +16,7 @@ slug: ${slug}
 role: ${q(`Trợ lý ${d.name} của ${company}; trả lời khách trên Zalo/Telegram, việc ngoài phạm vi thì chuyển người thật`)}
 updated: ${new Date().toISOString().slice(0, 10)}
 ---
-Trạng thái: BẢN NHÁP do Rose tạo. Chủ doanh nghiệp đọc lại và bổ sung trước khi cho trả lời khách thật.
+Trạng thái: BẢN NHÁP do Khung Xây dựng tạo. Chủ doanh nghiệp đọc lại và bổ sung trước khi cho trả lời khách thật.
 
 ## Bạn là ai
 Bạn là trợ lý AI của phòng ${d.name}, ${company}. ${d.description}
