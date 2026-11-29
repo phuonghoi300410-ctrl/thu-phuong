@@ -1,86 +1,125 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Khung Xây dựng · Phòng ban & Bot</title>
+<title>Khung Xây dựng</title>
 <style>
-:root{--bg:#fbf7f6;--card:#fff;--ink:#2a1f22;--mut:#7a6a6e;--line:#eadfe0;--khung-xay-dung:#c2185b;--rose2:#fce4ec;--ok:#2e7d32;--err:#c62828;--warn:#b26a00}
-@media(prefers-color-scheme:dark){:root{--bg:#1a1416;--card:#251c1f;--ink:#f3e9eb;--mut:#a8979c;--line:#3a2d31;--khung-xay-dung:#f06292;--rose2:#3a1f29;--ok:#81c784;--err:#ef9a9a;--warn:#ffb74d}}
-*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-h1{margin:0;font-size:20px;color:var(--khung-xay-dung)}main{max-width:1100px;margin:0 auto;padding:12px 16px 60px}h2{font-size:16px;margin:16px 0 8px}
-nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}nav button{border:0;background:none;padding:6px 12px;border-radius:99px;cursor:pointer}nav button.on{background:var(--rose2);color:var(--khung-xay-dung);font-weight:600}
-.badge{background:var(--khung-xay-dung);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;margin-left:4px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}.card h3{margin:0 0 4px;font-size:15px}
+:root{--bg:#f1f3f4;--card:#fff;--ink:#1c2328;--mut:#5d6a72;--line:#d5dbdf;--brand:#c2410c;--brand2:#fde9dc;--steel:#2c5f80;--steel2:#e1ecf3;--ok:#2e7d32;--err:#c62828;--warn:#9a6700}
+@media(prefers-color-scheme:dark){:root{--bg:#14181b;--card:#1c2227;--ink:#e6eaec;--mut:#9aa7af;--line:#323c43;--brand:#ff7a3d;--brand2:#3a2418;--steel:#86b9da;--steel2:#1c2e3a;--ok:#81c784;--err:#ef9a9a;--warn:#e2b44a}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--card)}
+h1{margin:0;font-size:19px;color:var(--brand)}main{max-width:1180px;margin:0 auto;padding:12px 16px 60px}h2{font-size:16px;margin:16px 0 8px}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}nav button{border:0;background:none;padding:6px 12px;border-radius:99px;cursor:pointer}nav button.on{background:var(--brand2);color:var(--brand);font-weight:600}
+.badge{background:var(--brand);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;margin-left:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}.card h3{margin:0 0 4px;font-size:15px}
 .mut{color:var(--mut);font-size:13px}ul{margin:6px 0;padding-left:18px;font-size:13px}
 input,select,textarea,button{font:inherit;color:inherit}input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin:4px 0}
-button{padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer}button.p{background:var(--khung-xay-dung);color:#fff;border-color:var(--khung-xay-dung)}button.d{color:var(--err)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--rose2);color:var(--khung-xay-dung)}
-.ok{color:var(--ok)}.err{color:var(--err)}.warn{color:var(--warn)}details summary{cursor:pointer;color:var(--khung-xay-dung);font-size:13px}
-.inbox{display:grid;grid-template-columns:320px 1fr;gap:12px;min-height:60vh}@media(max-width:760px){.inbox{grid-template-columns:1fr}}
-.list{max-height:70vh;overflow:auto}.conv{padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer}.conv.sel{background:var(--rose2)}.conv b{font-size:14px}
-.thread{display:flex;flex-direction:column;max-height:70vh}.msgs{overflow:auto;flex:1;padding:6px 0}
+button{padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer}button.p{background:var(--brand);color:#fff;border-color:var(--brand)}button.d{color:var(--err)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--brand2);color:var(--brand)}
+.tag.s{background:var(--steel2);color:var(--steel)}.tag.k{background:var(--err);color:#fff}
+.ok{color:var(--ok)}.err{color:var(--err)}.warn{color:var(--warn)}details summary{cursor:pointer;color:var(--brand);font-size:13px;margin-top:6px}
+.inbox{display:grid;grid-template-columns:330px 1fr;gap:12px;min-height:60vh}@media(max-width:760px){.inbox{grid-template-columns:1fr}}
+.list{max-height:70vh;overflow:auto}.conv{padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer}.conv.sel{background:var(--brand2)}.conv b{font-size:14px}
+.thread{display:flex;flex-direction:column;max-height:76vh}.msgs{overflow:auto;flex:1;padding:6px 0}
 .m{max-width:80%;margin:4px 0;padding:7px 10px;border-radius:12px;white-space:pre-wrap;font-size:14px}.m.customer{background:var(--bg);border:1px solid var(--line)}
-.m.bot,.m.staff{background:var(--rose2);margin-left:auto}.m.system{font-size:12px;color:var(--mut);margin:4px auto;background:none}.m small{display:block;color:var(--mut);font-size:11px}
-.stat{font-size:26px;font-weight:700}#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;display:none;z-index:9}
-.pause{background:var(--err);color:#fff;padding:8px 16px;text-align:center}
+.m.bot{background:var(--brand2);margin-left:auto}.m.staff{background:var(--steel2);margin-left:auto}.m.system{font-size:12px;color:var(--mut);margin:4px auto;background:none;border:1px dashed var(--line)}.m small{display:block;color:var(--mut);font-size:11px}
+.stat{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;display:none;z-index:9;max-width:90vw}
+.bar{padding:8px 16px;text-align:center}.bar.pause{background:var(--err);color:#fff}.bar.open{background:var(--warn);color:#fff}
+.kanban{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:10px;overflow-x:auto;align-items:start}
+.col{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0}.col h3{font-size:14px;margin:2px 4px 8px}
+.task{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;background:var(--bg);cursor:pointer}
+.task.gap{border-left-color:var(--brand)}.task.late{border-left-color:var(--err)}.task b{font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600}
+.tbl{overflow-x:auto}.login{max-width:380px;margin:8vh auto}
 </style></head><body>
-<header><h1>Khung Xây dựng</h1><span class="mut" id="co"></span><nav id="nav"></nav></header>
-<div id="pausebar"></div><main id="app">Đang tải…</main><div id="toast"></div>
+<header><h1>Khung Xây dựng</h1><span class="mut" id="co"></span><nav id="nav"></nav><span id="me" class="mut"></span></header>
+<div id="bars"></div><main id="app">Đang tải…</main><div id="toast"></div>
 <script>
-const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const enc=encodeURIComponent;let S,tab='inbox',sel=null,filter='all',deptFilter='',thread=null,lastKey='';
-async function api(m,u,b){const r=await fetch(u,{method:m,headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
-function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',3500)}
-async function act(fn){try{await fn();await load(true)}catch(e){toast('⚠️ '+e.message)}}
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc=encodeURIComponent;let S,tab='inbox',sel=null,filter='all',deptFilter='',lastKey='',tasks=[],taskSel=null,taskMine=false;
+async function api(m,u,b){const r=await fetch(u,{method:m,headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined});const j=await r.json().catch(()=>({}));
+ if(r.status===401&&j.login){S=null;showLogin();throw new Error('Cần đăng nhập')} if(!r.ok)throw new Error(j.error||r.status);return j}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
+async function act(fn){try{await fn();await load(true)}catch(e){if(e.message!=='Cần đăng nhập')toast('⚠️ '+e.message)}}
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'vừa xong':m<60?m+' phút':m<1440?Math.round(m/60)+' giờ':Math.round(m/1440)+' ngày'};
 const dn=id=>S.departments.find(d=>d.id===id)?.name||'?';
+const un=id=>S.users.find(u=>u.id===id)?.name||'';
+const owner=()=>S?.me?.role==='chu';
+const today=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
+const fmtD=d=>d?d.split('-').reverse().join('/'):'';
+
+/* ---------- Đăng nhập ---------- */
+async function showLogin(){
+ const me=await fetch('/api/auth/me').then(r=>r.json()).catch(()=>({}));
+ $('#nav').innerHTML='';$('#me').innerHTML='';$('#bars').innerHTML='';
+ $('#app').innerHTML=`<div class="card login"><h2 style="margin-top:0">Đăng nhập</h2><form id="lf"><input id="lu" autocomplete="username" placeholder="Tên đăng nhập">
+  <input id="lp" type="password" autocomplete="current-password" placeholder="Mật khẩu"><label class="mut"><input type="checkbox" id="lr" style="width:auto" checked> Giữ đăng nhập 30 ngày trên máy này</label>
+  <p><button class="p" type="submit">Đăng nhập</button></p><p class="mut">Quên mật khẩu: nhờ chủ doanh nghiệp đặt lại trong tab Người dùng.</p></form></div>`;
+ $('#lf').onsubmit=async e=>{e.preventDefault();try{await api('POST','/api/auth/login',{username:$('#lu').value,password:$('#lp').value,remember:$('#lr').checked});tab='inbox';load(true)}catch(x){toast('⚠️ '+x.message)}};
+}
+const logout=()=>act(async()=>{await api('POST','/api/auth/logout');S=null;showLogin()});
+
 async function load(force){
  const a=document.activeElement; if(!force&&a&&a.matches('input,textarea,select')&&a.id!=='reply'){return}
- if(!force&&tab==='depts')return; // tab Phòng ban đang soạn: không tự vẽ lại kẻo mất chữ đang gõ, mục đang mở, câu trả lời thử
- S=await api('GET','/api/state');
+ if(!force&&['depts','users','settings'].includes(tab))return; // tab đang soạn: không tự vẽ lại kẻo mất chữ đang gõ
+ try{S=await api('GET','/api/state')}catch{return}
  $('#co').textContent=S.company?.name||'';
- $('#pausebar').innerHTML=S.settings.paused?`<div class="pause">⏸ Đang TẠM DỪNG: bot vẫn nhận tin nhưng không tự trả lời. <button onclick="act(()=>api('POST','/api/settings',{paused:false}))">Bật lại</button></div>`:'';
+ $('#me').innerHTML=S.openMode?'':`${esc(S.me?.name)} · ${esc(S.me?.title||S.roles[S.me?.role]?.name||'')} <button onclick="pwd()">Đổi mật khẩu</button> <button onclick="logout()">Đăng xuất</button>`;
+ $('#bars').innerHTML=(S.settings.paused?`<div class="bar pause">⏸ Đang TẠM DỪNG: bot vẫn nhận tin nhưng không tự trả lời. ${owner()?`<button onclick="act(()=>api('POST','/api/settings',{paused:false}))">Bật lại</button>`:''}</div>`:'')
+  +(S.openMode&&S.company?`<div class="bar open">Chưa bật đăng nhập: ai mở được trang này đều thấy hết. <button onclick="tab='users';load(true)">Tạo tài khoản chủ</button></div>`:'');
  if(!S.company){$('#nav').innerHTML='';return setup()}
- const need=S.conversations.filter(c=>c.needsHuman&&!c.done).length,unread=S.conversations.reduce((n,c)=>n+(c.unread?1:0),0);
- $('#nav').innerHTML=[['inbox','Hộp thư'+(need?`<span class="badge">${need}</span>`:'')],['depts','Phòng ban'],['bots','Bot'],['report','Báo cáo'],['settings','Cài đặt']]
-  .map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';lastKey='';load(true)">${l}</button>`).join('');
- ({inbox:inboxView,depts:deptView,bots:botView,report:reportView,settings:settingsView})[tab]();
+ const need=S.conversations.filter(c=>c.needsHuman&&!c.done).length,urg=S.conversations.some(c=>c.urgent&&!c.done);
+ if(force||tab==='tasks')tasks=await api('GET','/api/tasks').catch(()=>tasks);
+ const openTasks=tasks.filter(t=>!['xong','huy'].includes(t.status)&&(S.me&&(t.assigneeId===S.me.id||S.departments.find(d=>d.id===t.toDeptId)?.mine))).length;
+ const tabs=[['inbox','Hộp thư'+(need?`<span class="badge" ${urg?'style="background:var(--err)"':''}>${urg?'KHẨN ':''}${need}</span>`:'')],['tasks','Việc'+(openTasks?`<span class="badge">${openTasks}</span>`:'')],['depts','Phòng ban'],
+  ...(owner()?[['bots','Bot']]:[]),['report','Báo cáo'],...(owner()?[['users','Người dùng'],['settings','Cài đặt']]:[])];
+ if(!tabs.some(t=>t[0]===tab))tab='inbox';
+ $('#nav').innerHTML=tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';lastKey='';load(true)">${l}</button>`).join('');
+ ({inbox:inboxView,tasks:tasksView,depts:deptView,bots:botView,report:reportView,users:usersView,settings:settingsView})[tab]();
 }
-function setup(){$('#app').innerHTML=`<section class="card"><h2>Tạo doanh nghiệp & bộ phòng ban</h2><input id="cn" placeholder="Tên doanh nghiệp, vd: Công ty Hoa Hồng">
- <p class="mut">Chọn phòng ban (đã chọn sẵn nhóm cơ bản mọi doanh nghiệp đều cần):</p>
- ${S.templates.map(t=>`<label style="display:block"><input type="checkbox" style="width:auto" class="tk" value="${t.key}" ${t.core?'checked':''}> ${t.icon} <b>${esc(t.name)}</b> <span class="mut">— ${esc(t.description)}</span></label>`).join('')}
- <p><button class="p" onclick="act(()=>api('POST','/api/company',{name:$('#cn').value,keys:[...document.querySelectorAll('.tk:checked')].map(x=>x.value)}))">Tạo doanh nghiệp</button></p></section>`}
+function pwd(){$('#app').innerHTML=`<div class="card login"><h2 style="margin-top:0">Đổi mật khẩu</h2><input id="po" type="password" autocomplete="current-password" placeholder="Mật khẩu hiện tại">
+ <input id="pn" type="password" autocomplete="new-password" placeholder="Mật khẩu mới (ít nhất 8 ký tự)"><p class="row"><button class="p" onclick="act(async()=>{await api('POST','/api/auth/password',{oldPassword:$('#po').value,newPassword:$('#pn').value});toast('Đã đổi mật khẩu. Các máy khác bị đăng xuất.')})">Lưu</button><button onclick="load(true)">Huỷ</button></p></div>`}
+
+function setup(){const P=S.packs;let pk='xay-dung';
+ const draw=()=>{$('#app').innerHTML=`<section class="card"><h2 style="margin-top:0">Tạo doanh nghiệp & bộ phòng ban</h2><input id="cn" placeholder="Tên doanh nghiệp, vd: Công ty Xây dựng Minh An">
+ <div class="row"><span class="mut">Bộ phòng ban theo ngành:</span>${Object.entries(P).map(([k,p])=>`<label><input type="radio" name="pk" style="width:auto" value="${k}" ${k===pk?'checked':''}> ${esc(p.name)}</label>`).join('')}</div>
+ ${P[pk].notes?.length?`<ul>${P[pk].notes.map(n=>`<li class="mut">${esc(n)}</li>`).join('')}</ul>`:''}
+ ${P[pk].departments.map(t=>`<label style="display:block"><input type="checkbox" style="width:auto" class="tk" value="${t.key}" ${t.core?'checked':''}> ${t.icon} <b>${esc(t.name)}</b> <span class="mut">${esc(t.description)}</span></label>`).join('')}
+ <p><button class="p" onclick="act(()=>api('POST','/api/company',{name:$('#cn').value,pack:'${pk}',keys:[...document.querySelectorAll('.tk:checked')].map(x=>x.value)}))">Tạo doanh nghiệp</button></p></section>`;
+ document.querySelectorAll('[name=pk]').forEach(r=>r.onchange=()=>{const v=$('#cn').value;pk=r.value;draw();$('#cn').value=v})};draw()}
 
 /* ---------- Hộp thư ---------- */
 function inboxView(){
- const f=S.conversations.filter(c=>(!deptFilter||c.departmentId===deptFilter)&&({all:()=>!c.done,need:()=>c.needsHuman&&!c.done,late:()=>c.overdue,human:()=>c.mode==='human'&&!c.done,done:()=>c.done})[filter]());
- const key=JSON.stringify([f.map(c=>[c.id,c.unread,c.needsHuman,c.overdue,c.lastAt,c.mode,c.departmentId]),filter,deptFilter,sel,tab]);
+ const f=S.conversations.filter(c=>(!deptFilter||c.departmentId===deptFilter)&&({all:()=>!c.done,need:()=>c.needsHuman&&!c.done,urgent:()=>c.urgent&&!c.done,late:()=>c.overdue,human:()=>c.mode==='human'&&!c.done,done:()=>c.done})[filter]());
+ const key=JSON.stringify([f.map(c=>[c.id,c.unread,c.needsHuman,c.overdue,c.lastAt,c.mode,c.departmentId,c.urgent]),filter,deptFilter,sel,tab]);
  if(!$('#ff')){ $('#app').innerHTML=`<div class="inbox"><div class="card" style="padding:8px"><div class="row"><select id="ff" style="width:auto" onchange="filter=this.value;lastKey='';load(true)">
-   <option value="all">Đang mở</option><option value="need">Cần trả lời</option><option value="late">Quá hạn phản hồi</option><option value="human">Người đang tiếp quản</option><option value="done">Đã xong</option></select>
-  <select id="fd" style="width:auto" onchange="deptFilter=this.value;lastKey='';load(true)"><option value="">Mọi phòng</option>${S.departments.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div><div class="list" id="list"></div></div>
+   <option value="all">Đang mở</option><option value="need">Cần trả lời</option><option value="urgent">Khẩn</option><option value="late">Quá hạn phản hồi</option><option value="human">Người đang tiếp quản</option><option value="done">Đã xong</option></select>
+  <select id="fd" style="width:auto" onchange="deptFilter=this.value;lastKey='';load(true)"><option value="">${owner()?'Mọi phòng':'Phòng của tôi'}</option>${S.departments.filter(d=>d.mine).map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div><div class="list" id="list"></div></div>
   <div class="card thread" id="th"><div class="mut" style="padding:20px">Chọn một hội thoại bên trái.</div></div></div>`;}
  $('#ff').value=filter;$('#fd').value=deptFilter;
  if(key!==lastKey){lastKey=key;
-  $('#list').innerHTML=f.map(c=>`<div class="conv ${sel===c.id?'sel':''}" onclick="openConv('${esc(c.id)}')"><div class="row"><b>${esc(c.name)}</b><span class="mut">${c.platform==='zalo'?'Zalo':'Telegram'}${c.chatType==='group'?' · nhóm':''}</span>
-   ${c.unread?`<span class="badge">${c.unread}</span>`:''}${c.overdue?'<span class="err">⏰ quá hạn</span>':c.needsHuman?'<span class="warn">● cần trả lời</span>':''}${c.mode==='human'?'<span class="tag">người</span>':''}</div>
+  $('#list').innerHTML=f.map(c=>`<div class="conv ${sel===c.id?'sel':''}" onclick="openConv('${esc(c.id)}')"><div class="row">${c.urgent&&!c.done?'<span class="tag k">KHẨN</span>':''}<b>${esc(c.name)}</b><span class="mut">${c.platform==='zalo'?'Zalo':'Telegram'}${c.chatType==='group'?' · nhóm':''}</span>
+   ${c.unread?`<span class="badge">${c.unread}</span>`:''}${c.overdue?'<span class="err">⏰ quá hạn</span>':c.needsHuman?'<span class="warn">● cần trả lời</span>':''}${c.mode==='human'?`<span class="tag s">${esc(c.handler||'người')}</span>`:''}</div>
    <div class="mut">${esc(dn(c.departmentId))} · ${esc(c.last?.text||'')}</div></div>`).join('')||'<p class="mut" style="padding:12px">Chưa có hội thoại nào ở bộ lọc này.</p>'}
  if(sel)drawThread()
 }
-async function openConv(id){sel=id;lastKey='';await api('POST',`/api/conversations/${enc(id)}/read`);thread=null;await load(true)}
+async function openConv(id){sel=id;lastKey='';try{await api('POST',`/api/conversations/${enc(id)}/read`)}catch{};await load(true)}
 async function drawThread(){
  const c=S.conversations.find(x=>x.id===sel);if(!c)return;
  const t=await api('GET','/api/conversations/'+enc(sel));const th=$('#th');const keep=$('#reply')?.value||'';
- const sig=t.messages.length+':'+t.mode+':'+t.departmentId+':'+t.tags.join()+':'+t.suggestDepartmentId+':'+t.done;
+ const sig=[t.messages.length,t.mode,t.departmentId,t.tags.join(),t.suggestDepartmentId,t.done,t.contract,t.urgent].join(':');
  if(th.dataset.sig===sig&&th.dataset.id===sel)return; th.dataset.sig=sig;th.dataset.id=sel;
  const sug=S.departments.find(d=>d.id===t.suggestDepartmentId);
- th.innerHTML=`<div class="row"><b>${esc(t.name)}</b><span class="mut">${t.platform} · ${esc(dn(t.departmentId))}</span>
+ th.innerHTML=`<div class="row">${t.urgent&&!t.done?'<span class="tag k">KHẨN</span>':''}<b>${esc(t.name)}</b><span class="mut">${t.platform} · ${esc(dn(t.departmentId))}${t.handler?' · '+esc(t.handler)+' đang giữ':''}</span>
    <span style="margin-left:auto" class="row"><button class="${t.mode==='auto'?'p':''}" onclick="mode('auto')">Tự động</button><button class="${t.mode==='human'?'p':''}" onclick="mode('human')">Tôi trả lời</button>
    <button onclick="act(()=>api('PATCH','/api/conversations/${enc(sel)}',{done:${!t.done}}))">${t.done?'Mở lại':'✔ Xong'}</button></span></div>
   ${sug?`<div class="warn" style="font-size:13px">💡 Có vẻ thuộc phòng <b>${esc(sug.name)}</b>. <button onclick="transfer('${sug.id}')">Chuyển sang ${esc(sug.name)}</button></div>`:''}
   <div class="row" style="font-size:13px"><select id="tr" style="width:auto"><option value="">Chuyển phòng…</option>${S.departments.filter(d=>d.id!==t.departmentId).map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select>
-   <input id="tg" style="flex:1;min-width:120px" placeholder="Thẻ: VIP, khiếu nại…" value="${esc(t.tags.join(', '))}" onchange="act(()=>api('PATCH','/api/conversations/${enc(sel)}',{tags:this.value.split(',')}))"></div>
-  <input id="nt" placeholder="Ghi chú về khách" value="${esc(t.note)}" onchange="act(()=>api('PATCH','/api/conversations/${enc(sel)}',{note:this.value}))">
-  <div class="msgs" id="msgs">${t.messages.map(m=>`<div class="m ${m.who}">${esc(m.text)}<small>${{customer:'Khách',bot:'Bot',staff:'Nhân viên',system:''}[m.who]} · ${new Date(m.at).toLocaleString('vi-VN')}</small></div>`).join('')}</div>
+   <label><input type="checkbox" style="width:auto" ${t.contract?'checked':''} onchange="act(()=>api('PATCH','/api/conversations/${enc(sel)}',{contract:this.checked}))"> Khách đã ký hợp đồng</label>
+   <button onclick="newTask('${esc(sel)}')">+ Giao việc từ hội thoại này</button></div>
+  <div class="row"><input id="tg" style="flex:1;min-width:120px" placeholder="Thẻ: VIP, khiếu nại…" value="${esc(t.tags.join(', '))}" onchange="act(()=>api('PATCH','/api/conversations/${enc(sel)}',{tags:this.value.split(',')}))">
+  <input id="nt" style="flex:2" placeholder="Ghi chú về khách (địa chỉ công trình, mã hợp đồng…)" value="${esc(t.note)}" onchange="act(()=>api('PATCH','/api/conversations/${enc(sel)}',{note:this.value}))"></div>
+  <div class="msgs" id="msgs">${t.messages.map(m=>`<div class="m ${m.who}">${esc(m.text)}<small>${{customer:'Khách',bot:m.ai?'Bot (AI)':'Bot',staff:m.by||'Nhân viên',system:''}[m.who]} · ${new Date(m.at).toLocaleString('vi-VN')}</small></div>`).join('')}</div>
   <div id="compose"><textarea id="reply" rows="2" placeholder="Gõ để trả lời khách (gửi là tiếp quản, bot sẽ im)…">${esc(keep)}</textarea><button class="p" onclick="send()">Gửi</button></div>`;
  $('#tr').onchange=e=>{if(e.target.value)transfer(e.target.value)};$('#msgs').scrollTop=1e9;
 }
@@ -88,31 +127,86 @@ const mode=m=>act(()=>api('POST',`/api/conversations/${enc(sel)}/mode`,{mode:m})
 const transfer=d=>act(()=>api('POST',`/api/conversations/${enc(sel)}/transfer`,{departmentId:d}));
 const send=()=>{const v=$('#reply').value;act(async()=>{await api('POST',`/api/conversations/${enc(sel)}/reply`,{text:v});$('#reply').value=''})};
 
+/* ---------- Việc giữa các phòng ---------- */
+const COLS=[['moi','Mới'],['dang-lam','Đang làm'],['cho','Chờ trả lời'],['xong','Xong']];
+function tasksView(){
+ const mineIds=S.departments.filter(d=>d.mine).map(d=>d.id);
+ const list=tasks.filter(t=>t.status!=='huy'&&(!taskMine||t.assigneeId===S.me?.id)&&(!deptFilter||t.toDeptId===deptFilter||t.fromDeptId===deptFilter));
+ $('#app').innerHTML=`<div class="row"><h2 style="margin:0">Việc giữa các phòng</h2><button class="p" onclick="newTask()">+ Giao việc</button>
+  <select style="width:auto" onchange="deptFilter=this.value;tasksView()"><option value="">Mọi phòng</option>${S.departments.map(d=>`<option value="${d.id}" ${deptFilter===d.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select>
+  <label class="mut"><input type="checkbox" style="width:auto" ${taskMine?'checked':''} onchange="taskMine=this.checked;tasksView()"> Chỉ việc giao cho tôi</label></div>
+ <p class="mut">Một việc có một phòng nhận. Phòng nhận đổi trạng thái; phòng giao được huỷ. Hỏi lại thì việc sang "Chờ trả lời" tới khi có người trả lời.</p>
+ <div class="kanban">${COLS.map(([k,l])=>{const ts=list.filter(t=>t.status===k);return `<div class="col"><h3>${l} <span class="mut">${ts.length}</span></h3>${ts.map(t=>`<div class="task ${t.overdue?'late':t.priority==='gap'?'gap':''}" onclick="openTask('${t.id}')">
+   <b>${esc(t.title)}</b><div class="mut">${esc(dn(t.fromDeptId))} → ${esc(dn(t.toDeptId))}</div><div class="row mut">${t.assigneeId?'👤 '+esc(un(t.assigneeId)):'<span>chưa giao người</span>'}${t.due?`<span class="${t.overdue?'err':''}">hạn ${fmtD(t.due)}</span>`:''}${t.priority==='gap'?'<span class="tag">gấp</span>':''}${t.openQuestion?'<span class="tag s">có câu hỏi</span>':''}</div></div>`).join('')||'<p class="mut">Trống</p>'}</div>`}).join('')}</div>
+ <div id="td" style="margin-top:12px"></div>`;
+ if(taskSel)openTask(taskSel)}
+function newTask(convId){
+ const mine=S.departments.filter(d=>d.mine);
+ $(convId?'#th':'#td').insertAdjacentHTML('afterbegin',`<div class="card" id="nt-form" style="margin-bottom:10px"><h3>Giao việc${convId?' từ hội thoại':''}</h3><input id="ntt" placeholder="Việc cần làm, vd: Báo giá phát sinh ban công tầng 3">
+  <textarea id="ntd" rows="3" placeholder="Chi tiết, văn bản kèm theo (bản vẽ, biên bản…)"></textarea>
+  <div class="row"><span class="mut">Từ</span><select id="ntf" style="width:auto">${mine.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select><span class="mut">giao cho</span>
+   <select id="ntp" style="width:auto">${S.departments.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select>
+   <select id="nta" style="width:auto"><option value="">Chưa chọn người</option></select><span class="mut">hạn</span><input id="ntu" type="date" style="width:auto" min="${today()}">
+   <label><input type="checkbox" id="ntg" style="width:auto"> gấp</label></div>
+  <p class="row"><button class="p" onclick="saveTask(${convId?`'${esc(convId)}'`:'null'})">Giao việc</button><button onclick="$('#nt-form').remove()">Huỷ</button></p></div>`);
+ const fill=()=>{const to=$('#ntp').value;$('#nta').innerHTML='<option value="">Chưa chọn người</option>'+S.users.filter(u=>(u.deptIds||[]).includes(to)).map(u=>`<option value="${u.id}">${esc(u.name)}${u.title?' · '+esc(u.title):''}</option>`).join('')};
+ $('#ntp').onchange=fill;fill();$('#ntt').focus()}
+function saveTask(convId){const key='k'+Date.now()+Math.random().toString(36).slice(2,6);
+ act(async()=>{const t=await api('POST','/api/tasks',{title:$('#ntt').value,detail:$('#ntd').value,fromDeptId:$('#ntf').value,toDeptId:$('#ntp').value,assigneeId:$('#nta').value||null,due:$('#ntu').value||null,priority:$('#ntg').checked?'gap':'thuong',convId,key});taskSel=t.id;toast('Đã giao việc cho '+dn(t.toDeptId))})}
+function openTask(id){
+ const t=tasks.find(x=>x.id===id);if(!t||!$('#td'))return;taskSel=id;
+ const handler=owner()||S.departments.find(d=>d.id===t.toDeptId)?.mine||t.assigneeId===S.me?.id, giver=owner()||S.departments.find(d=>d.id===t.fromDeptId)?.mine;
+ $('#td').innerHTML=`<div class="card"><div class="row"><h3 style="margin:0">${esc(t.title)}</h3>${t.priority==='gap'?'<span class="tag">gấp</span>':''}<span class="mut">${esc(dn(t.fromDeptId))} → ${esc(dn(t.toDeptId))} · ${esc(t.createdBy)} tạo ${ago(t.createdAt)} trước</span><button style="margin-left:auto" onclick="taskSel=null;$('#td').innerHTML=''">Đóng</button></div>
+  ${t.detail?`<p style="white-space:pre-wrap">${esc(t.detail)}</p>`:''}${t.convId?`<p><button onclick="tab='inbox';sel='${esc(t.convId)}';lastKey='';load(true)">Mở hội thoại khách</button></p>`:''}
+  <div class="row">${handler?`<select style="width:auto" onchange="taskPatch('${t.id}',{status:this.value})">${Object.entries(S.taskStatus).filter(([k])=>k!=='huy').map(([k,l])=>`<option value="${k}" ${t.status===k?'selected':''}>${l}</option>`).join('')}</select>
+   <select style="width:auto" onchange="taskPatch('${t.id}',{assigneeId:this.value})"><option value="">Chưa giao người</option>${S.users.filter(u=>(u.deptIds||[]).includes(t.toDeptId)).map(u=>`<option value="${u.id}" ${t.assigneeId===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select>`:`<span class="tag s">${esc(S.taskStatus[t.status])}</span>`}
+   <input type="date" style="width:auto" value="${t.due||''}" onchange="taskPatch('${t.id}',{due:this.value})">${giver&&!['xong','huy'].includes(t.status)?`<button class="d" onclick="if(confirm('Huỷ việc này?'))taskPatch('${t.id}',{status:'huy'})">Huỷ việc</button>`:''}</div>
+  <h3 style="margin-top:12px">Hỏi đáp</h3>${t.qa.map((q,i)=>`<div style="margin:6px 0"><b>❓ ${esc(q.q)}</b> <span class="mut">${esc(q.qBy)}</span><br>${q.a?`↳ ${esc(q.a)} <span class="mut">${esc(q.aBy)}</span>`:`<div class="row"><input id="qa${i}" placeholder="Trả lời…" style="flex:1"><button onclick="taskAns('${t.id}',${i})">Trả lời</button></div>`}</div>`).join('')||'<p class="mut">Chưa có câu hỏi.</p>'}
+  <div class="row"><input id="tq" placeholder="Hỏi lại phòng kia (việc chuyển sang Chờ trả lời)" style="flex:1"><button onclick="act(async()=>{await api('POST','/api/tasks/${t.id}/ask',{q:$('#tq').value})})">Hỏi</button></div>
+  <div class="row"><input id="tn" placeholder="Ghi chú tiến độ" style="flex:1"><button onclick="taskPatch('${t.id}',{note:$('#tn').value})">Ghi</button></div>
+  <details><summary>Lịch sử (${t.events.length})</summary><ul>${t.events.slice().reverse().map(e=>`<li>${new Date(e.at).toLocaleString('vi-VN')} · ${esc(e.by)}: ${esc(e.msg)}</li>`).join('')}</ul></details></div>`}
+const taskPatch=(id,b)=>act(()=>api('PATCH','/api/tasks/'+id,b));
+const taskAns=(id,i)=>act(()=>api('POST',`/api/tasks/${id}/answer`,{i,a:$('#qa'+i).value}));
+
 /* ---------- Phòng ban ---------- */
 function deptView(){
- const free=S.templates.filter(t=>!S.departments.some(d=>d.key===t.key));
- $('#app').innerHTML=`<div class="grid">${S.departments.map(d=>{const bs=S.bots.filter(b=>b.departmentId===d.id);return `<div class="card"><h3>${d.icon||'🏢'} ${esc(d.name)}</h3><div class="mut">${esc(d.description)}</div>
-  <ul>${(d.functions||[]).map(f=>`<li>${esc(f)}</li>`).join('')}</ul>
-  <details><summary>Câu hỏi thường gặp (bot tự trả lời)</summary><p class="mut">Mỗi dòng: <code>từ khoá 1, từ khoá 2 => câu trả lời</code>. Khách gõ có dấu hay không dấu đều khớp. Không khớp thì bot không bịa, báo đã chuyển người.</p>
-   <textarea rows="5" id="fq-${d.id}">${esc(d.faqText)}</textarea></details>
+ const pack=S.packs[S.company.pack]||S.packs.chung;const free=S.templates.filter(t=>!S.departments.some(d=>d.key===t.key));
+ const byKey=k=>S.departments.find(d=>d.key===k);
+ $('#app').innerHTML=`${pack.raci?.length?`<details class="card" style="margin-bottom:12px" open><summary style="font-size:15px;font-weight:600">Ai giữ việc gì (${pack.raci.length} điểm hay chồng chéo)</summary>
+  <p class="mut">Mỗi việc chỉ một phòng giữ. Đây là đề xuất để chạy thử, sửa theo cách công ty mình làm.</p><div class="tbl"><table><tr><th>Việc</th><th>Phòng giữ</th><th>Phòng khác</th></tr>
+  ${pack.raci.map(r=>`<tr><td>${esc(r.viec)}</td><td><b>${esc(byKey(r.owner)?.name||'(chưa có phòng '+r.owner+')')}</b></td><td class="mut">${esc(r.khac)}</td></tr>`).join('')}</table></div>
+  ${pack.notes?.length?`<ul>${pack.notes.map(n=>`<li class="mut">${esc(n)}</li>`).join('')}</ul>`:''}</details>`:''}
+ <div class="grid">${S.departments.filter(d=>owner()||d.mine).map(d=>{const bs=S.bots.filter(b=>b.departmentId===d.id),ro=!d.canEdit;const people=S.users.filter(u=>(u.deptIds||[]).includes(d.id));
+ return `<div class="card"><h3>${d.icon||'🏢'} ${esc(d.name)} ${d.urgent?'<span class="tag k">nhận báo khẩn</span>':''}</h3><div class="mut">${esc(d.description)}</div>
+  ${d.functions?.length?`<ul>${d.functions.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:''}
+  ${d.notOwns?.length?`<div class="mut">Không giữ: ${d.notOwns.map(esc).join('; ')}</div>`:''}
+  ${d.roles?.length?`<div class="mut">Chức vụ mẫu: ${d.roles.map(r=>esc(r.title)+(r.count>1?' ×'+r.count:'')).join(', ')}</div>`:''}
+  <div class="mut">Người trong phòng: ${people.map(u=>esc(u.name)+(u.title?' ('+esc(u.title)+')':'')).join(', ')||'chưa có'}</div>
+  <details><summary>Câu hỏi thường gặp (bot tự trả lời)</summary><p class="mut">Mỗi dòng: <code>từ khoá 1, từ khoá 2 => câu trả lời</code>. Khớp cả có dấu và không dấu.</p>
+   <textarea rows="5" id="fq-${d.id}" ${ro?'disabled':''}>${esc(d.faqText)}</textarea></details>
   <details><summary>Trả lời bằng AI theo tài liệu ${d.aiEnabled?'<span class="tag">đang bật</span>':''}</summary>
-   <p class="mut">Câu nào không có trong FAQ thì AI đọc tài liệu của phòng để trả lời. Tài liệu không có thì AI không bịa, Khung Xây dựng chuyển người như cũ. Máy chạy: <b>${esc(S.ai?.engine||'')}</b> (${esc(S.ai?.model||'')}).</p>
-   <label><input type="checkbox" style="width:auto" id="ai-${d.id}" ${d.aiEnabled?'checked':''}> Bật AI cho phòng này</label>
-   <label class="mut">Tài liệu (giá, chính sách, giờ mở cửa, quy trình…). Có thể bỏ thêm file .md/.txt vào <code>${esc(d.docsFolder||'')}</code></label>
-   <textarea rows="6" id="dc-${d.id}">${esc(d.docs||'')}</textarea><p class="mut">Đang có ${d.docsChars||0} ký tự tài liệu.</p>
-   <div class="row"><input id="ask-${d.id}" placeholder="Thử hỏi như khách, vd: shop mở cửa mấy giờ?" style="flex:1"><button onclick="askDept('${d.id}')">Thử hỏi</button></div>
-   <p class="mut" id="ans-${d.id}"></p></details>
-  <details><summary>Tin tự động & hạn phản hồi</summary><label class="mut">Lời chào</label><textarea rows="2" id="ar-${d.id}">${esc(d.autoReply)}</textarea>
-   <label class="mut">Khi chuyển người thật</label><textarea rows="2" id="ho-${d.id}">${esc(d.handoffReply||'')}</textarea>
-   <label class="mut">Hạn phản hồi (phút) — quá hạn sẽ báo đỏ</label><input type="number" id="sl-${d.id}" value="${d.slaMinutes??120}">
-   <label class="mut">Từ khoá gợi ý chuyển khách về phòng này</label><input id="rw-${d.id}" value="${esc((d.routeWords||[]).join(', '))}"><p class="mut">{{company}}, {{department}} được thay tự động.</p></details>
-  <div class="row"><button onclick="saveDept('${d.id}')">Lưu</button><span class="tag">${bs.length} bot</span><button class="d" style="margin-left:auto" onclick="if(confirm('Xoá phòng ban và bot của nó?'))act(()=>api('DELETE','/api/departments/${d.id}'))">Xoá</button></div></div>`}).join('')}</div>
- ${free.length?`<p class="row"><select id="addt" style="width:auto">${free.map(t=>`<option value="${t.key}">${esc(t.name)}</option>`).join('')}</select><button onclick="act(()=>api('POST','/api/departments',{key:$('#addt').value}))">+ Thêm phòng chuẩn</button>
-  <input id="cname" placeholder="…hoặc tên phòng tuỳ chọn" style="width:200px"><button onclick="act(()=>api('POST','/api/departments',{name:$('#cname').value}))">+ Thêm</button></p>`:''}
- <h2>Xuất hồ sơ phòng ban</h2><div class="card"><p class="mut">Mỗi phòng ra một file <code>.md</code> (vai trò, chức năng, luật trả lời an toàn) để đọc, sửa hoặc làm lời dặn khi gắn AI.</p><input id="pdir" placeholder="Thư mục lưu (để trống = khung-xay-dung/agents)">
-  <label><input type="checkbox" id="bov" style="width:auto"> ghi đè file đã có</label><p><button onclick="act(async()=>{const r=await api('POST','/api/export-profiles',{dir:$('#pdir').value,overwrite:$('#bov').checked});toast('Đã ghi '+r.written.length+', bỏ qua '+r.skipped.length+' → '+r.dir)})">Xuất hồ sơ</button></p></div>`}
+   <p class="mut">Câu không có trong FAQ thì AI đọc tài liệu của phòng. Tài liệu không có, hoặc khách hỏi giá cho trường hợp riêng, thì AI không trả lời mà chuyển người. Máy chạy: <b>${esc(S.ai?.engine||'')}</b> (${esc(S.ai?.model||'')}).</p>
+   <label><input type="checkbox" style="width:auto" id="ai-${d.id}" ${d.aiEnabled?'checked':''} ${ro?'disabled':''}> Bật AI cho phòng này</label>
+   <label class="mut">Tài liệu (giá tham khảo, chính sách, quy trình…). Có thể bỏ thêm file .md/.txt vào <code>${esc(d.docsFolder||'')}</code></label>
+   <textarea rows="6" id="dc-${d.id}" ${ro?'disabled':''}>${esc(d.docs||'')}</textarea><p class="mut">Đang có ${d.docsChars||0} ký tự tài liệu.</p>
+   <div class="row"><input id="ask-${d.id}" placeholder="Thử hỏi như khách" style="flex:1"><button onclick="askDept('${d.id}')">Thử hỏi</button></div><p class="mut" id="ans-${d.id}"></p></details>
+  <details><summary>Lời chào, hạn phản hồi, chuyển phòng</summary><label class="mut">Lời chào</label><textarea rows="2" id="ar-${d.id}" ${ro?'disabled':''}>${esc(d.autoReply)}</textarea>
+   <label class="mut">Khi chuyển người thật</label><textarea rows="2" id="ho-${d.id}" ${ro?'disabled':''}>${esc(d.handoffReply||'')}</textarea>
+   <label class="mut">Hạn phản hồi (phút), quá hạn báo đỏ</label><input type="number" id="sl-${d.id}" value="${d.slaMinutes??120}" ${ro?'disabled':''}>
+   <label class="mut">Từ khoá gợi ý chuyển khách về phòng này (luôn áp dụng)</label><input id="rw-${d.id}" value="${esc((d.routeWords||[]).join(', '))}" ${ro?'disabled':''}>
+   <label class="mut">Chỉ khi khách CHƯA ký hợp đồng</label><input id="rb-${d.id}" value="${esc((d.routeWordsBefore||[]).join(', '))}" ${ro?'disabled':''}>
+   <label class="mut">Chỉ khi khách ĐÃ ký hợp đồng</label><input id="ra-${d.id}" value="${esc((d.routeWordsAfter||[]).join(', '))}" ${ro?'disabled':''}>
+   <label class="mut">Việc phòng KHÔNG giữ (mỗi ý cách nhau dấu ;)</label><input id="no-${d.id}" value="${esc((d.notOwns||[]).join('; '))}" ${ro?'disabled':''}>
+   ${owner()?`<label><input type="checkbox" style="width:auto" id="ur-${d.id}" ${d.urgent?'checked':''}> Phòng này nhận báo động khẩn (tai nạn, sự cố)</label>`:''}<p class="mut">{{company}}, {{department}} được thay tự động.</p></details>
+  <div class="row">${ro?'<span class="mut">Chỉ xem: trưởng phòng hoặc chủ mới sửa được</span>':`<button onclick="saveDept('${d.id}')">Lưu</button>`}${owner()?`<span class="tag">${bs.length} bot</span><button class="d" style="margin-left:auto" onclick="if(confirm('Xoá phòng ban và bot của nó?'))act(()=>api('DELETE','/api/departments/${d.id}'))">Xoá</button>`:''}</div></div>`}).join('')}</div>
+ ${owner()?`<p class="row">${free.length?`<select id="addt" style="width:auto">${free.map(t=>`<option value="${t.key}">${esc(t.name)}</option>`).join('')}</select><button onclick="act(()=>api('POST','/api/departments',{key:$('#addt').value}))">+ Thêm phòng mẫu</button>`:''}
+  <input id="cname" placeholder="…hoặc tên phòng tuỳ chọn" style="width:220px"><button onclick="act(()=>api('POST','/api/departments',{name:$('#cname').value}))">+ Thêm</button></p>
+ <h2>Xuất hồ sơ phòng ban</h2><div class="card"><p class="mut">Mỗi phòng ra một file <code>.md</code> (vai trò, chức năng, luật trả lời an toàn).</p><input id="pdir" placeholder="Thư mục lưu (để trống = khung-xay-dung/agents)">
+  <label><input type="checkbox" id="bov" style="width:auto"> ghi đè file đã có</label><p><button onclick="act(async()=>{const r=await api('POST','/api/export-profiles',{dir:$('#pdir').value,overwrite:$('#bov').checked});toast('Đã ghi '+r.written.length+', bỏ qua '+r.skipped.length+' → '+r.dir)})">Xuất hồ sơ</button></p></div>`:''}`}
 async function askDept(id){const o=$('#ans-'+id);o.textContent='Đang hỏi…';try{const r=await api('POST','/api/departments/'+id+'/ask',{text:$('#ask-'+id).value});o.textContent=({faq:'[FAQ] ',ai:'[AI] ',handoff:'[Chuyển người] '}[r.source]||'')+r.answer+(r.reason?' ('+r.reason+')':'')}catch(e){o.textContent='⚠️ '+e.message}}
-const saveDept=id=>act(async()=>{await api('PATCH','/api/departments/'+id,{docs:$('#dc-'+id).value,aiEnabled:$('#ai-'+id).checked,faqText:$('#fq-'+id).value,autoReply:$('#ar-'+id).value,handoffReply:$('#ho-'+id).value,slaMinutes:Number($('#sl-'+id).value),routeWords:$('#rw-'+id).value.split(',')});toast('Đã lưu')});
+const words=id=>$(id).value.split(',');
+const saveDept=id=>act(async()=>{const b={docs:$('#dc-'+id).value,aiEnabled:$('#ai-'+id).checked,faqText:$('#fq-'+id).value,autoReply:$('#ar-'+id).value,handoffReply:$('#ho-'+id).value,slaMinutes:Number($('#sl-'+id).value),
+ routeWords:words('#rw-'+id),routeWordsBefore:words('#rb-'+id),routeWordsAfter:words('#ra-'+id),notOwns:$('#no-'+id).value.split(';')};if($('#ur-'+id))b.urgent=$('#ur-'+id).checked;await api('PATCH','/api/departments/'+id,b);toast('Đã lưu')});
 
 /* ---------- Bot ---------- */
 function botView(){
@@ -120,8 +214,8 @@ function botView(){
   <select id="bd" style="width:auto">${S.departments.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
   <input id="bt" type="password" autocomplete="off" placeholder="Bot token"><input id="bl" placeholder="Tên hiển thị (không bắt buộc)">
   <button class="p" onclick="act(async()=>{await api('POST','/api/bots',{platform:$('#bp').value,departmentId:$('#bd').value,token:$('#bt').value,label:$('#bl').value});toast('✅ Đã kết nối')})">Kiểm tra & kết nối</button>
-  <details><summary>Lấy token ở đâu?</summary><ul><li><b>Zalo:</b> mở Zalo → tìm "Zalo Bot Manager" → Tạo bot → nhận token qua tin nhắn. <a href="https://bot.zaloplatforms.com/docs" target="_blank" rel="noopener">Tài liệu</a></li>
-  <li><b>Telegram:</b> chat với <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> → /newbot.</li><li>Khung Xây dựng nhận tin bằng long polling nên <b>không cần domain/HTTPS</b>; mỗi token chỉ chạy được ở một nơi. Token lưu ở <code>khung-xay-dung/data/khung.json</code> trên máy chị.</li></ul></details></div>
+  <details><summary>Lấy token ở đâu?</summary><ul><li><b>Zalo:</b> mở Zalo → "Zalo Bot Manager" → Tạo bot → nhận token qua tin nhắn. <a href="https://bot.zaloplatforms.com/docs" target="_blank" rel="noopener">Tài liệu</a></li>
+  <li><b>Telegram:</b> chat với <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> → /newbot.</li><li>Nhận tin bằng long polling nên <b>không cần domain/HTTPS</b>; mỗi token chỉ chạy được ở một nơi.</li></ul></details></div>
  <div class="grid" style="margin-top:12px">${S.bots.map(b=>`<div class="card"><h3>${b.platform==='zalo'?'Zalo':'Telegram'} · ${esc(b.label)}</h3><div class="mut">Phòng: ${esc(dn(b.departmentId))} · token ${esc(b.token)}</div>
   <div>${!b.running?'<span class="mut">○ đã dừng</span>':b.state==='polling'?'<span class="ok">● đang nhận tin</span>':b.state==='conflict'?'<span class="err">● xung đột token</span>':b.state==='error'?'<span class="err">● lỗi</span>':'<span class="mut">◌ đang khởi động…</span>'} ${b.error?`<div class="err">${esc(b.error)}</div>`:''}</div>
   <div class="row" style="margin-top:6px"><select style="width:auto" onchange="act(()=>api('PATCH','/api/bots/${b.id}',{mode:this.value}))"><option value="public" ${b.mode!=='pairing'?'selected':''}>Ai nhắn cũng trả lời (khách)</option><option value="pairing" ${b.mode==='pairing'?'selected':''}>Chỉ người được cho phép (nội bộ)</option></select></div>
@@ -133,21 +227,55 @@ function botView(){
 /* ---------- Báo cáo ---------- */
 async function reportView(){
  const r=await api('GET','/api/report');
- $('#app').innerHTML=`<div class="row"><h2 style="margin:0">Báo cáo theo phòng ban</h2><a href="/api/customers.csv" style="margin-left:auto"><button>⬇ Xuất danh sách khách (CSV)</button></a></div>
- <div class="grid" style="margin-top:10px">${r.departments.map(d=>`<div class="card"><h3>${esc(d.name)}</h3><div class="row" style="gap:18px">
-  <div><div class="stat ${d.waiting?'warn':''}">${d.waiting}</div><div class="mut">đang chờ</div></div><div><div class="stat ${d.overdue?'err':''}">${d.overdue}</div><div class="mut">quá hạn</div></div>
-  <div><div class="stat">${d.customerMsgsToday}</div><div class="mut">tin khách hôm nay</div></div><div><div class="stat">${d.botRepliesToday}</div><div class="mut">bot đã trả lời</div></div></div>
-  <div class="mut">Hạn phản hồi ${d.slaMinutes} phút${d.waiting?` · khách chờ lâu nhất ${d.oldestWaitMin} phút`:''} · ${d.conversations} hội thoại</div></div>`).join('')}</div>`}
+ $('#app').innerHTML=`<div class="row"><h2 style="margin:0">Báo cáo theo phòng ban</h2>${owner()?`<a href="/api/customers.csv" style="margin-left:auto"><button>⬇ Xuất danh sách khách (CSV)</button></a>`:''}</div>
+ <div class="grid" style="margin-top:10px">${r.departments.map(d=>`<div class="card"><h3>${esc(d.name)} ${d.urgent?`<span class="tag k">${d.urgent} khẩn</span>`:''}</h3><div class="row" style="gap:18px">
+  <div><div class="stat ${d.waiting?'warn':''}">${d.waiting}</div><div class="mut">khách chờ</div></div><div><div class="stat ${d.overdue?'err':''}">${d.overdue}</div><div class="mut">quá hạn</div></div>
+  <div><div class="stat">${d.tasksOpen}</div><div class="mut">việc mở</div></div><div><div class="stat ${d.tasksOverdue?'err':''}">${d.tasksOverdue}</div><div class="mut">việc trễ</div></div></div>
+  <div class="mut">Hôm nay: ${d.customerMsgsToday} tin khách, ${d.botRepliesToday} bot trả lời · hạn phản hồi ${d.slaMinutes} phút${d.waiting?` · chờ lâu nhất ${d.oldestWaitMin} phút`:''}</div></div>`).join('')}</div>`}
+
+/* ---------- Người dùng ---------- */
+function usersView(){
+ if(S.openMode){$('#app').innerHTML=`<div class="card login"><h2 style="margin-top:0">Bật đăng nhập: tạo tài khoản chủ</h2><p class="mut">Sau bước này ai mở app cũng phải đăng nhập. Chủ thấy mọi thứ; trưởng phòng và nhân viên chỉ thấy phòng của mình.</p>
+  <input id="su" placeholder="Tên đăng nhập (chữ không dấu, vd: phuong)"><input id="sn" placeholder="Tên hiển thị"><input id="sp" type="password" autocomplete="new-password" placeholder="Mật khẩu (ít nhất 8 ký tự)">
+  <p><button class="p" onclick="act(async()=>{await api('POST','/api/auth/setup',{username:$('#su').value,name:$('#sn').value,password:$('#sp').value});toast('Đã bật đăng nhập')})">Tạo tài khoản chủ</button></p></div>`;return}
+ const opt=sel=>S.departments.map(d=>`<label style="display:inline-block;margin-right:10px"><input type="checkbox" style="width:auto" class="${sel}" value="${d.id}"> ${esc(d.name)}</label>`).join('');
+ $('#app').innerHTML=`<div class="card"><h2 style="margin-top:0">Thêm người</h2><div class="row"><input id="nu" placeholder="Tên đăng nhập" style="flex:1"><input id="nn" placeholder="Họ tên" style="flex:1"><input id="ntl" placeholder="Chức vụ, vd: Chỉ huy trưởng" style="flex:1"></div>
+  <div class="row"><select id="nr" style="width:auto">${Object.entries(S.roles).map(([k,r])=>`<option value="${k}" ${k==='nhan-vien'?'selected':''}>${esc(r.name)}</option>`).join('')}</select><input id="np" type="password" autocomplete="new-password" placeholder="Mật khẩu tạm (ít nhất 8 ký tự)" style="flex:1"></div>
+  <div class="mut">Phòng:</div><div>${opt('nd')}</div>
+  <p class="mut">${Object.values(S.roles).map(r=>`<b>${esc(r.name)}</b>: ${esc(r.desc)}`).join(' · ')}</p>
+  <button class="p" onclick="act(async()=>{await api('POST','/api/users',{username:$('#nu').value,name:$('#nn').value,title:$('#ntl').value,role:$('#nr').value,password:$('#np').value,deptIds:[...document.querySelectorAll('.nd:checked')].map(x=>x.value)});toast('Đã thêm người. Gửi mật khẩu tạm cho họ trực tiếp, không qua nhóm chat.')})">Thêm</button></div>
+ <div class="card tbl" style="margin-top:12px"><table><tr><th>Người</th><th>Chức vụ</th><th>Vai trò</th><th>Phòng</th><th></th></tr>${S.users.map(u=>`<tr ${u.disabled?'style="opacity:.5"':''}><td><b>${esc(u.name)}</b><br><span class="mut">${esc(u.username)}</span></td>
+  <td><input value="${esc(u.title)}" onchange="act(()=>api('PATCH','/api/users/${u.id}',{title:this.value}))"></td>
+  <td><select onchange="act(()=>api('PATCH','/api/users/${u.id}',{role:this.value}))">${Object.entries(S.roles).map(([k,r])=>`<option value="${k}" ${u.role===k?'selected':''}>${esc(r.name)}</option>`).join('')}</select></td>
+  <td>${u.role==='chu'?'<span class="mut">tất cả</span>':S.departments.map(d=>`<label style="display:block"><input type="checkbox" style="width:auto" ${u.deptIds.includes(d.id)?'checked':''} onchange="userDept('${u.id}','${d.id}',this.checked)"> ${esc(d.name)}</label>`).join('')}</td>
+  <td><button onclick="const p=prompt('Mật khẩu mới cho ${esc(u.name)} (ít nhất 8 ký tự)');if(p)act(()=>api('PATCH','/api/users/${u.id}',{password:p}))">Đặt lại mật khẩu</button>
+  <button class="${u.disabled?'':'d'}" onclick="act(()=>api('PATCH','/api/users/${u.id}',{disabled:${!u.disabled}}))">${u.disabled?'Mở lại':'Khoá'}</button></td></tr>`).join('')}</table></div>`}
+function userDept(uid,did,on){const u=S.users.find(x=>x.id===uid);const ids=new Set(u.deptIds);on?ids.add(did):ids.delete(did);act(()=>api('PATCH','/api/users/'+uid,{deptIds:[...ids]}))}
 
 /* ---------- Cài đặt ---------- */
-function settingsView(){
- const h=S.company.hours||{};
- $('#app').innerHTML=`<div class="card"><h2 style="margin-top:0">Giờ làm việc</h2><label><input type="checkbox" style="width:auto" id="he" ${h.enabled?'checked':''}> Bật: ngoài giờ bot không hứa trả lời ngay mà báo đã ghi nhận tin</label>
+async function settingsView(){
+ const h=S.company.hours||{},n=S.settings.notify||{};
+ const chats=S.conversations.filter(c=>c.botId===n.botId);
+ $('#app').innerHTML=`<div class="card"><h2 style="margin-top:0">Báo cáo sáng và báo động khẩn</h2>
+  <p class="mut">Chủ nhắn một tin bất kỳ cho bot (nên dùng bot nội bộ ở chế độ "Chỉ người được cho phép"), rồi chọn cuộc chat đó làm nơi nhận. Báo cáo sáng gồm khách đang chờ, quá hạn, việc trễ của từng phòng. Báo động khẩn gửi ngay khi tin có từ khoá sự cố.</p>
+  <div class="row"><span class="mut">Bot gửi</span><select id="nb" style="width:auto"><option value="">Chọn bot</option>${S.bots.map(b=>`<option value="${b.id}" ${n.botId===b.id?'selected':''}>${b.platform==='zalo'?'Zalo':'Telegram'} · ${esc(b.label)}</option>`).join('')}</select>
+   <span class="mut">gửi về</span><select id="nc" style="width:auto"><option value="">Chọn cuộc chat</option>${chats.map(c=>`<option value="${esc(c.chatId)}" data-name="${esc(c.name)}" ${n.chatId===c.chatId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+  <div class="row"><label><input type="checkbox" id="nde" style="width:auto" ${n.dailyEnabled?'checked':''}> Gửi báo cáo sáng lúc</label><input type="time" id="ndt" value="${n.dailyTime||'07:30'}" style="width:auto">
+   <label><input type="checkbox" id="nue" style="width:auto" ${n.urgentEnabled!==false?'checked':''}> Báo động khẩn</label></div>
+  <p class="mut">${n.lastDaily?'Lần gửi báo cáo gần nhất: '+fmtD(n.lastDaily):'Chưa gửi báo cáo sáng lần nào.'}</p>
+  <div class="row"><button class="p" onclick="saveNotify()">Lưu</button><button onclick="act(async()=>{await api('POST','/api/notify/test');toast('Đã gửi thử')})">Gửi thử ngay</button><button onclick="previewMorning()">Xem trước báo cáo</button></div><pre id="mp" class="mut" style="white-space:pre-wrap"></pre>
+  <label class="mut">Từ khoá báo động khẩn (cách nhau dấu phẩy, không dấu cũng được)</label><input id="uw" value="${esc((S.settings.urgentWords||[]).join(', '))}"><button onclick="act(async()=>{await api('POST','/api/settings',{urgentWords:$('#uw').value.split(',')});toast('Đã lưu')})">Lưu từ khoá</button></div>
+ <div class="card" style="margin-top:12px"><h2 style="margin-top:0">Giờ làm việc</h2><label><input type="checkbox" style="width:auto" id="he" ${h.enabled?'checked':''}> Bật: ngoài giờ bot không hứa trả lời ngay mà báo đã ghi nhận tin</label>
   <div class="row"><input type="time" id="hs" value="${h.start||'08:00'}" style="width:auto"> đến <input type="time" id="hn" value="${h.end||'17:30'}" style="width:auto"></div>
   <div class="row">${[1,2,3,4,5,6,7].map(d=>`<label><input type="checkbox" style="width:auto" class="hd" value="${d}" ${(h.days||[]).includes(d)?'checked':''}> ${d===7?'CN':'T'+(d+1)}</label>`).join('')}</div>
   <label class="mut">Tin trả lời ngoài giờ</label><textarea id="hm" rows="2">${esc(h.afterHoursMessage||'')}</textarea><p class="mut">Múi giờ Việt Nam (UTC+7).</p>
   <button class="p" onclick="act(async()=>{await api('POST','/api/settings',{hours:{enabled:$('#he').checked,start:$('#hs').value,end:$('#hn').value,days:[...document.querySelectorAll('.hd:checked')].map(x=>+x.value),afterHoursMessage:$('#hm').value}});toast('Đã lưu')})">Lưu giờ làm việc</button></div>
  <div class="card" style="margin-top:12px"><h2 style="margin-top:0">Tạm dừng khẩn cấp</h2><p class="mut">Bot vẫn nhận và ghi tin nhưng không tự trả lời ai (dùng khi bot nói sai hoặc đang có sự cố).</p>
-  <button class="${S.settings.paused?'':'d'}" onclick="act(()=>api('POST','/api/settings',{paused:${!S.settings.paused}}))">${S.settings.paused?'Bật lại bot':'⏸ Tạm dừng tất cả bot'}</button></div>`}
+  <button class="${S.settings.paused?'':'d'}" onclick="act(()=>api('POST','/api/settings',{paused:${!S.settings.paused}}))">${S.settings.paused?'Bật lại bot':'⏸ Tạm dừng tất cả bot'}</button></div>
+ <div class="card" style="margin-top:12px"><h2 style="margin-top:0">Nhật ký thao tác</h2><p class="mut">Ai làm gì, lúc nào: đăng nhập, trả lời khách, chuyển phòng, sửa phòng ban, thêm bot, xuất danh sách khách. Không ghi mật khẩu hay token. Dữ liệu được tự sao lưu mỗi ngày (giữ 14 bản).</p><div class="tbl" id="au">Đang tải…</div></div>`;
+ $('#nb').onchange=()=>{const id=$('#nb').value;$('#nc').innerHTML='<option value="">Chọn cuộc chat</option>'+S.conversations.filter(c=>c.botId===id).map(c=>`<option value="${esc(c.chatId)}" data-name="${esc(c.name)}">${esc(c.name)}</option>`).join('')};
+ try{const rows=await api('GET','/api/audit?limit=80');$('#au').innerHTML=`<table><tr><th>Lúc</th><th>Người</th><th>Việc</th><th>Chi tiết</th></tr>${rows.map(r=>`<tr><td>${new Date(r.at).toLocaleString('vi-VN')}</td><td>${esc(r.user||'')}</td><td class="${r.level==='alert'?'err':r.level==='warn'?'warn':''}">${esc(r.event)}</td><td class="mut">${esc([r.target,r.detail].filter(Boolean).join(' · '))}</td></tr>`).join('')}</table>`}catch(e){$('#au').textContent=e.message}}
+function saveNotify(){const o=$('#nc').selectedOptions[0];act(async()=>{await api('POST','/api/settings',{notify:{botId:$('#nb').value||null,chatId:$('#nc').value||null,chatName:o?.dataset.name||'',dailyEnabled:$('#nde').checked,dailyTime:$('#ndt').value,urgentEnabled:$('#nue').checked}});toast('Đã lưu')})}
+async function previewMorning(){try{$('#mp').textContent=(await api('GET','/api/report/morning')).text}catch(e){toast('⚠️ '+e.message)}}
 load(true);setInterval(load,4000);
 </script></body></html>

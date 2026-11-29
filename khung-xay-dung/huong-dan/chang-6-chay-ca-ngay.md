@@ -11,4 +11,8 @@ Nhắc khách tắt chế độ ngủ của máy nếu muốn bot trả lời ba
 ## Cách B: VPS (khuyên dùng khi bán cho khách)
 Làm theo `huong-dan/vps.md`. Mỗi doanh nghiệp một VPS riêng, token và dữ liệu riêng.
 
+## Báo cáo sáng và báo động khẩn
+Khách (chủ) nhắn một tin cho bot nội bộ, rồi ở tab Cài đặt chọn bot và cuộc chat đó làm nơi nhận, bật báo cáo sáng (giờ
+mặc định 7:30), bấm "Gửi thử ngay". Từ khoá khẩn sửa theo công ty (tai nạn, sập, cháy nổ…).
+
 Máy kiểm: `node cai-dat/kiem.mjs 6` (chạy trên máy đang chạy app).

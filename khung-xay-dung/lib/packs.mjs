@@ -1,0 +1,116 @@
+// Bộ mẫu theo ngành. Ngành xây dựng dân dụng (nhà phố, sửa chữa, công trình nhỏ; khoảng 20 đến 60 người).
+// Ranh giới phòng (giữ gì / không giữ gì) và bảng "ai giữ việc gì" dựng từ tra cứu 29/11/2026: mô hình phòng chức năng
+// cộng ban chỉ huy công trường (EasyHRM, Accgroup), vòng đời dự án và trách nhiệm theo Luật Xây dựng 135/2025, NĐ 207/2026
+// (thay NĐ 06/2021), NĐ 212/2026, Luật Nhà ở 2023 Điều 129, NĐ 39/2016 Điều 36. Phần chia việc là ĐỀ XUẤT để chạy thử;
+// công ty thật điều chỉnh theo cách mình làm. Pháp lý chỉ ghi điều đã có nguồn; chỗ nguồn còn mâu thuẫn ghi "cần kiểm".
+//
+// routeWords: luôn gợi ý chuyển về phòng này. routeWordsBefore / routeWordsAfter: chỉ khi khách CHƯA / ĐÃ ký hợp đồng
+// (tiền trước hợp đồng là việc của Kinh doanh, sau hợp đồng là việc của Kế toán). urgent: phòng nhận báo động khẩn.
+import { DEPARTMENT_TEMPLATES } from './departments.mjs';
+
+const XD = [
+  { key: 'ban-giam-doc', name: 'Ban Giám đốc', icon: '🏛️', slaMinutes: 240,
+    description: 'Chiến lược, ký hợp đồng, duyệt phát sinh vượt ngưỡng, khiếu nại cấp cuối.',
+    functions: ['Kế hoạch quý, năm; ngân sách', 'Ký hợp đồng thi công', 'Duyệt phát sinh vượt ngưỡng', 'Xử lý khiếu nại cấp cuối; nhận báo động sự cố'],
+    notOwns: ['Trả lời tiến độ hằng ngày (Thi công)', 'Báo giá chi tiết (Dự toán lập, Kinh doanh gửi)'],
+    roles: [{ title: 'Giám đốc', count: 1 }, { title: 'Phó Giám đốc kỹ thuật (kiêm QA/QC)', count: 1 }],
+    routeWords: ['khieu nai nghiem trong', 'gap giam doc', 'hop dong lon'],
+    autoReply: 'Chào anh/chị, đây là Ban Giám đốc {{company}}. Tin nhắn đã được ghi nhận, bên em phản hồi trong ngày làm việc.' },
+  { key: 'kinh-doanh', name: 'Kinh doanh – CSKH', icon: '💼', slaMinutes: 60,
+    description: 'Đầu mối với chủ nhà: tư vấn, hẹn khảo sát, gửi báo giá, chốt hợp đồng, nhận yêu cầu phát sinh.',
+    functions: ['Tiếp khách mới, ghi phiếu nhu cầu (địa chỉ, diện tích, ngân sách, loại việc)', 'Hẹn khảo sát, giữ liên lạc với khách trong lúc thiết kế', 'Gửi báo giá do Dự toán lập và thương lượng', 'Nhận yêu cầu phát sinh, lấy chữ ký duyệt của khách trước khi thi công'],
+    notOwns: ['Cam kết kỹ thuật, tiến độ thi công (Thi công)', 'Lập báo giá, đơn giá vật tư (Dự toán, Vật tư)'],
+    roles: [{ title: 'Trưởng Kinh doanh kiêm CSKH', count: 1 }, { title: 'Nhân viên kinh doanh', count: 2 }],
+    routeWords: ['xay nha', 'sua nha', 'tu van', 'khao sat', 'phat sinh', 'thay doi thiet ke'],
+    routeWordsBefore: ['bao gia', 'gia', 'dat coc', 'chi phi'],
+    autoReply: 'Chào anh/chị, {{company}} xin nghe. Anh/chị cho em xin địa chỉ, diện tích đất, số tầng và nhu cầu (xây mới hay sửa) để tư vấn ạ.' },
+  { key: 'thiet-ke-ky-thuat', name: 'Thiết kế – Kỹ thuật', icon: '📐', slaMinutes: 480,
+    description: 'Khảo sát hiện trạng, hồ sơ thiết kế, đánh giá kỹ thuật khi thay đổi, giấy phép, hồ sơ hoàn công.',
+    functions: ['Khảo sát hiện trạng, biên bản và ảnh', 'Hồ sơ thiết kế khách duyệt; chọn hoặc đổi chủng loại vật liệu', 'Đánh giá kết cấu khi có phát sinh', 'Giấy phép xây dựng hoặc căn cứ miễn phép; hồ sơ, bản vẽ hoàn công'],
+    notOwns: ['Giá', 'Tiến độ hiện trường (Thi công)'],
+    roles: [{ title: 'Kiến trúc sư chủ trì', count: 1 }, { title: 'Kỹ sư kết cấu – điện nước', count: 1 }, { title: 'Hoạ viên', count: 1 }],
+    routeWords: ['ban ve', 'thiet ke', 'giay phep', 'hoan cong', 'ket cau', 'doi vat lieu'],
+    autoReply: 'Đây là phòng Thiết kế – Kỹ thuật {{company}}. Anh/chị gửi giúp mã hợp đồng hoặc địa chỉ công trình và nội dung cần hỏi ạ.' },
+  { key: 'du-toan', name: 'Dự toán – Đấu thầu', icon: '🧮', slaMinutes: 1440,
+    description: 'Bóc khối lượng, lập dự toán và báo giá có phiên bản, định giá phát sinh, hồ sơ dự thầu.',
+    functions: ['Bóc khối lượng từ bản vẽ', 'Lập dự toán, báo giá có phiên bản', 'Định giá phát sinh', 'Hồ sơ dự thầu'],
+    notOwns: ['Thương lượng cuối với khách (Kinh doanh)', 'Đặt mua vật tư (Vật tư)'],
+    roles: [{ title: 'Kỹ sư dự toán', count: 1 }],
+    routeWords: ['du toan', 'boc khoi luong', 'ho so thau', 'dau thau'],
+    autoReply: 'Phòng Dự toán {{company}} đã nhận yêu cầu. Anh/chị gửi bản vẽ (PDF hoặc ảnh) để bên em bóc khối lượng ạ.' },
+  { key: 'thi-cong', name: 'Thi công – Chỉ huy công trường', icon: '🏗️', slaMinutes: 240,
+    description: 'Tiến độ, biện pháp thi công, nhật ký thi công, mời nghiệm thu, quản lý tổ đội. Nguồn số liệu tiến độ duy nhất.',
+    functions: ['Trả lời khách về tiến độ, việc ở công trường', 'Nhật ký thi công (nhà thầu thi công lập, NĐ 207/2026 Điều 15)', 'Kiểm tra nội bộ rồi mời nghiệm thu từng giai đoạn', 'Xác nhận khối lượng cho Kế toán làm đề nghị thanh toán'],
+    notOwns: ['Giá hợp đồng, thu tiền (Kinh doanh, Kế toán)', 'Đổi thiết kế khi khách chưa duyệt bằng văn bản'],
+    roles: [{ title: 'Chỉ huy trưởng công trường', count: 1 }, { title: 'Kỹ sư hiện trường', count: 2 }, { title: 'Tổ trưởng thi công', count: 3 }],
+    routeWords: ['tien do', 'cong trinh', 'tho', 'do be tong', 'nghiem thu', 'nhat ky', 'hom nay lam'],
+    autoReply: 'Ban chỉ huy công trường {{company}} đây. Anh/chị cho em xin địa chỉ công trình và nội dung cần hỏi ạ.' },
+  { key: 'an-toan', name: 'An toàn lao động', icon: '🦺', slaMinutes: 15, urgent: true,
+    description: 'Kế hoạch an toàn, huấn luyện, bảo hộ, điều tra sự cố. Nhận báo động khẩn.',
+    functions: ['Kế hoạch an toàn từng công trình', 'Huấn luyện an toàn, bảo hộ lao động', 'Ghi nhận, điều tra sự cố; báo Ban Giám đốc ngay', 'Dưới 50 lao động: ít nhất 1 người bán chuyên trách (NĐ 39/2016 Điều 36)'],
+    notOwns: ['Tiến độ'],
+    roles: [{ title: 'Cán bộ an toàn (bán chuyên trách)', count: 1 }],
+    routeWords: ['tai nan', 'bi thuong', 'su co', 'sap', 'chay', 'dien giat', 'an toan', 'bao ho'],
+    autoReply: 'Bộ phận An toàn {{company}}. Có người bị thương thì gọi cấp cứu 115 và chỉ huy trưởng ngay, không chờ tin nhắn.',
+    faq: [{ keywords: ['tai nan', 'bi thuong', 'cap cuu', 'dien giat'], answer: 'Gọi ngay 115 và chỉ huy trưởng công trình. Tin này đã được báo khẩn. Bot chỉ ghi nhận, không thay cuộc gọi khẩn cấp.' }] },
+  { key: 'vat-tu', name: 'Vật tư – Mua hàng – Kho', icon: '📦', slaMinutes: 480,
+    description: 'Báo giá nhà cung cấp, đặt hàng, giao nhận ở công trường, tồn kho.',
+    functions: ['Hỏi giá, chọn nhà cung cấp', 'Đặt hàng theo phiếu duyệt', 'Giao nhận ở công trường; hàng thiếu, trễ', 'Tồn kho'],
+    notOwns: ['Chọn chủng loại vật liệu (Thiết kế – Kỹ thuật và khách)', 'Báo giá cho khách (Dự toán, Kinh doanh)'],
+    roles: [{ title: 'Nhân viên mua hàng', count: 1 }, { title: 'Thủ kho', count: 1 }],
+    routeWords: ['nha cung cap', 'thep', 'xi mang', 'gach', 'giao hang', 'thieu hang', 'vat tu'],
+    autoReply: 'Đây là bộ phận Vật tư {{company}}. Nhà cung cấp vui lòng gửi báo giá kèm thông tin liên hệ.' },
+  { key: 'ke-toan', name: 'Kế toán – Tài chính', icon: '🧾', slaMinutes: 480,
+    description: 'Đề nghị thanh toán theo đợt, công nợ, hoá đơn, lương, thuế.',
+    functions: ['Đề nghị thanh toán theo đợt kèm biên bản nghiệm thu', 'Công nợ khách và nhà cung cấp', 'Hoá đơn', 'Lương, thuế'],
+    notOwns: ['Xác nhận khối lượng (chỉ huy trưởng)', 'Báo giá trước hợp đồng (Kinh doanh)'],
+    roles: [{ title: 'Kế toán trưởng', count: 1 }, { title: 'Kế toán công trường', count: 1 }],
+    routeWords: ['hoa don', 'vat', 'cong no'],
+    routeWordsAfter: ['thanh toan', 'dot', 'chuyen khoan', 'tien', 'gia'],
+    autoReply: 'Đây là phòng Kế toán {{company}}. Anh/chị gửi giúp mã hợp đồng và nội dung cần hỗ trợ ạ.',
+    faq: [{ keywords: ['so tai khoan', 'stk'], answer: 'Số tài khoản chỉ ghi trên hợp đồng và phiếu đề nghị thanh toán có đóng dấu. Anh/chị không chuyển theo số tài khoản nhắn qua chat ạ.' }] },
+  { key: 'hcns', name: 'Hành chính – Nhân sự', icon: '🗂️', slaMinutes: 480,
+    description: 'Tuyển dụng, hợp đồng lao động, bảo hiểm, chấm công, giấy tờ.',
+    functions: ['Tuyển dụng kỹ sư, thợ', 'Hợp đồng lao động, bảo hiểm', 'Chấm công theo bảng chỉ huy trưởng gửi', 'Văn thư, con dấu'],
+    notOwns: ['Mọi việc kỹ thuật'],
+    roles: [{ title: 'Nhân viên hành chính – nhân sự', count: 1 }],
+    routeWords: ['tuyen dung', 'ung tuyen', 'xin viec', 'luong', 'cham cong', 'bao hiem', 'nghi phep'],
+    autoReply: 'Đây là Hành chính – Nhân sự {{company}}. Anh/chị cần hỏi về tuyển dụng hay chế độ ạ?' },
+  { key: 'bao-hanh', name: 'Bảo hành – Bảo trì', icon: '🛠️', slaMinutes: 1440,
+    description: 'Nhận yêu cầu bảo hành sau bàn giao, phân công sửa, đóng phiếu. Nhà ở riêng lẻ: bảo hành tối thiểu 24 tháng (Luật Nhà ở 2023, Điều 129).',
+    functions: ['Nhận yêu cầu bảo hành (mã hợp đồng, ảnh)', 'Xác nhận trong 24 giờ, hẹn ngày kiểm tra', 'Điều thợ từ Thi công, theo dõi tới khi xong', 'Đóng phiếu bảo hành'],
+    notOwns: ['Kết luận lỗi do ai (Thiết kế – Kỹ thuật, QA/QC quyết)', 'Hứa đền bù, hoàn tiền (Ban Giám đốc)'],
+    roles: [{ title: 'Điều phối bảo hành', count: 1 }],
+    routeWords: ['bao hanh', 'nut', 'tham', 'dot', 'hu hong', 'sau ban giao'],
+    autoReply: 'Bộ phận Bảo hành {{company}} đây ạ. Anh/chị cho em xin mã hợp đồng và 2 đến 3 ảnh chỗ cần xử lý.' },
+];
+
+// Ai giữ việc gì: 15 điểm hay chồng chéo. owner = mã phòng giữ việc (một phòng duy nhất).
+const XD_RACI = [
+  { viec: 'Khách hỏi tiến độ thi công', owner: 'thi-cong', khac: 'Kinh doanh chỉ chuyển lời' },
+  { viec: 'Khách hỏi giá, xin báo giá mới', owner: 'kinh-doanh', khac: 'Dự toán lập; Vật tư cho đơn giá' },
+  { viec: 'Phát sinh, thay đổi thiết kế', owner: 'kinh-doanh', khac: 'Dự toán định giá, Kỹ thuật đánh giá, chỉ huy trưởng xác nhận. Không thi công trước khi khách duyệt bằng văn bản; vượt ngưỡng thì Ban Giám đốc duyệt' },
+  { viec: 'Đơn giá vật tư từ nhà cung cấp', owner: 'vat-tu', khac: 'Dự toán được hỏi' },
+  { viec: 'Chọn hoặc đổi chủng loại vật liệu', owner: 'thiet-ke-ky-thuat', khac: 'Khách và Vật tư được hỏi' },
+  { viec: 'Khiếu nại chất lượng khi đang thi công', owner: 'thi-cong', khac: 'QA/QC xác minh; báo Kinh doanh, Ban Giám đốc' },
+  { viec: 'Khiếu nại, hỏng hóc sau bàn giao', owner: 'bao-hanh', khac: 'Thi công sửa; Kỹ thuật được hỏi' },
+  { viec: 'Đề nghị thanh toán đợt, nhắc công nợ', owner: 'ke-toan', khac: 'Chỉ huy trưởng xác nhận khối lượng; báo Kinh doanh' },
+  { viec: 'Nhật ký thi công', owner: 'thi-cong', khac: 'Kỹ sư hiện trường ghi' },
+  { viec: 'Sự cố an toàn, tai nạn', owner: 'an-toan', khac: 'Chỉ huy trưởng dừng thi công ngay; báo Ban Giám đốc ngay' },
+  { viec: 'Mời nghiệm thu giai đoạn', owner: 'thi-cong', khac: 'QA/QC kiểm tra trước' },
+  { viec: 'Hồ sơ, bản vẽ hoàn công', owner: 'thiet-ke-ky-thuat', khac: 'Chỉ huy trưởng được hỏi' },
+  { viec: 'Giấy phép, thông báo khởi công', owner: 'thiet-ke-ky-thuat', khac: 'Báo Kinh doanh' },
+  { viec: 'Hàng giao thiếu, trễ ở công trường', owner: 'vat-tu', khac: 'Chỉ huy trưởng được hỏi' },
+  { viec: 'Thợ hỏi lương, chấm công', owner: 'hcns', khac: 'Bảng công do chỉ huy trưởng gửi; Kế toán được hỏi' },
+];
+
+export const INDUSTRY_PACKS = {
+  chung: { name: 'Doanh nghiệp chung', departments: DEPARTMENT_TEMPLATES, raci: [], notes: [] },
+  'xay-dung': { name: 'Xây dựng dân dụng', departments: XD.map((d) => ({ core: true, ...d })), raci: XD_RACI,
+    notes: ['Chia việc ở đây là đề xuất để chạy thử; công ty thật điều chỉnh theo cách mình làm.',
+      'Từ 01/7/2026: Luật Xây dựng 135/2025, NĐ 207/2026 (thay NĐ 06/2021), NĐ 212/2026 có hiệu lực.',
+      'Cần kiểm với luật sư: chỉ huy trưởng có cần chứng chỉ hành nghề không (nguồn mâu thuẫn); mốc bảo hành 24 tháng có áp cho hợp đồng sửa chữa nhỏ không.'] },
+};
+export const allTemplates = () => Object.values(INDUSTRY_PACKS).flatMap((p) => p.departments);
+export const findTemplate = (key) => INDUSTRY_PACKS['xay-dung'].departments.find((t) => t.key === key) || DEPARTMENT_TEMPLATES.find((t) => t.key === key);
+export const DEFAULT_URGENT_WORDS = ['tai nan', 'bi thuong', 'cap cuu', 'sap', 'chay no', 'dien giat', 'nga giao', 'nguoi nga'];

@@ -1,3 +1,3 @@
-{ "name": "khung-xay-dung", "version": "1.0.0", "private": true, "type": "module",
+{ "name": "khung-xay-dung", "version": "1.1.0", "private": true, "type": "module",
   "description": "Tạo phòng ban doanh nghiệp & kết nối bot Zalo / Telegram — chạy local",
   "scripts": { "start": "node server.mjs" }, "engines": { "node": ">=18" } }

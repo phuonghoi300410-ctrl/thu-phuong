@@ -16,7 +16,7 @@ Anh/chị chỉ làm vài việc bắt buộc phải là người thật: đăng
 | Chặng | Anh/chị sẽ có | Thời gian |
 |---|---|---|
 | 1. Cài máy | App mở được ở `http://localhost:4747` | 15 đến 30 phút |
-| 2. Công ty và phòng ban | 7 phòng cơ bản (thêm phòng theo ngành nếu cần) | 15 phút |
+| 2. Công ty, phòng ban, người dùng | Bộ phòng ban theo ngành (xây dựng có sẵn bảng ai giữ việc gì), mỗi nhân viên một tài khoản thấy đúng phòng mình | 30 phút |
 | 3. Tài liệu và câu hỏi thường gặp | Bot biết trả lời giờ làm, giá, chính sách… theo đúng tài liệu | 30 đến 60 phút |
 | 4. Bot Telegram | Bot Telegram trả lời khách, tin về hộp thư | 10 phút |
 | 5. Bot Zalo | Bot Zalo chính thức trả lời khách | 15 phút |

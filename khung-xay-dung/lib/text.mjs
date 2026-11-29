@@ -14,12 +14,18 @@ export function matchFaq(dept, text) {
 }
 
 // Tin này có vẻ thuộc phòng khác? Chỉ GỢI Ý để người quyết, không tự chuyển.
-export function suggestDepartment(depts, currentId, text) {
+// contract: khách đã ký hợp đồng chưa. routeWordsBefore chỉ tính khi CHƯA ký, routeWordsAfter chỉ khi ĐÃ ký
+// (ví dụ tiền: trước hợp đồng là Kinh doanh, sau hợp đồng là Kế toán). Phòng hiện tại cũng được xét: nếu từ khoá
+// dài nhất thuộc chính phòng đang giữ khách thì không gợi ý chuyển.
+export function suggestDepartment(depts, currentId, text, contract = false) {
   const t = norm(text); let best = null, bestLen = 0;
-  for (const d of depts) { if (d.id === currentId) continue;
-    for (const kw of d.routeWords || []) if (has(t, kw) && norm(kw).length > bestLen) { best = d; bestLen = norm(kw).length; } }
-  return best;
+  for (const d of depts) {
+    const words = [...(d.routeWords || []), ...(contract ? d.routeWordsAfter || [] : d.routeWordsBefore || [])];
+    for (const kw of words) if (has(t, kw) && norm(kw).length > bestLen) { best = d; bestLen = norm(kw).length; }
+  }
+  return best && best.id !== currentId ? best : null;
 }
+export const matchAny = (text, words) => { const t = norm(text); return (words || []).find((w) => has(t, w)) || null; };
 
 export const isGreeting = (text) => { const t = norm(text); return t.split(' ').length <= 4 && /^(\/start|xin chao|chao|hello|hi|alo|ad oi|shop oi|em oi|chi oi|anh oi)\b/.test(t); };
 

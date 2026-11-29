@@ -1,36 +1,49 @@
 #!/usr/bin/env node
-// Khung Xây dựng — tạo phòng ban & kết nối bot Zalo / Telegram cho doanh nghiệp. Chạy local, không phụ thuộc thư viện.
+// Khung Xây dựng — phòng ban, bot Zalo / Telegram, hộp thư khách, bảng việc giữa các phòng cho doanh nghiệp. Chạy local, không phụ thuộc thư viện.
 import './lib/env.mjs'; // phải đứng đầu
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEPARTMENT_TEMPLATES, DEFAULT_HANDOFF } from './lib/departments.mjs';
-import { load, save, uid } from './lib/store.mjs';
+import { INDUSTRY_PACKS, findTemplate, DEFAULT_URGENT_WORDS } from './lib/packs.mjs';
+import { load, save, uid, dailyBackup } from './lib/store.mjs';
 import * as conn from './lib/connectors.mjs';
 import { exportProfiles } from './lib/agents.mjs';
 import { ChatQueue, classifyError } from './lib/gateway.mjs';
 import { aiAnswer, engineInfo, docsFor, docsFolder } from './lib/ai.mjs';
-import { matchFaq, suggestDepartment, isGreeting, parseFaq, faqToText, withinHours } from './lib/text.mjs';
+import { matchFaq, suggestDepartment, isGreeting, parseFaq, faqToText, withinHours, matchAny } from './lib/text.mjs';
+import * as auth from './lib/auth.mjs';
+import * as audit from './lib/audit.mjs';
 
 const PORT = Number(process.env.PORT || 4747);
-const HOST = '127.0.0.1'; // chỉ máy chị truy cập được — token bot nằm ở đây
+const HOST = '127.0.0.1'; // chỉ máy này truy cập được (VPS: mở bằng đường hầm SSH) — token bot nằm ở đây
 const PUB = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
-const db = load();
-db.conversations ||= []; db.settings ||= { paused: false };
-for (const d of db.departments) { const t = DEPARTMENT_TEMPLATES.find((x) => x.key === d.key); // dữ liệu cũ: bổ sung trường mới
-  if (t) { d.routeWords ??= t.routeWords; d.slaMinutes ??= t.slaMinutes; } }
+let db;
+try { db = load(); } catch (e) { console.error('\n' + e.message + '\n'); process.exit(2); }
+db.conversations ||= []; db.settings ||= { paused: false }; db.users ||= []; db.tasks ||= []; db.auth ||= {}; db.meta ||= {};
+db.settings.notify ||= { dailyEnabled: false, dailyTime: '07:30', urgentEnabled: true, botId: null, chatId: null, chatName: '' };
+db.settings.urgentWords ||= DEFAULT_URGENT_WORDS;
+for (const d of db.departments) { // dữ liệu cũ: bổ sung trường mới theo đúng bộ ngành của công ty, không đè trường đã có
+  const t = (INDUSTRY_PACKS[db.company?.pack] || INDUSTRY_PACKS.chung).departments.find((x) => x.key === d.key);
+  if (t) { d.routeWords ??= t.routeWords; d.slaMinutes ??= t.slaMinutes; d.notOwns ??= t.notOwns; d.roles ??= t.roles;
+    d.routeWordsBefore ??= t.routeWordsBefore; d.routeWordsAfter ??= t.routeWordsAfter; d.urgent ??= t.urgent; } }
 const DEFAULT_HOURS = { enabled: false, start: '08:00', end: '17:30', days: [1, 2, 3, 4, 5, 6],
   afterHoursMessage: 'Dạ, hiện {{company}} đang ngoài giờ làm việc. Em đã ghi nhận tin nhắn của bạn và sẽ phản hồi ngay khi vào giờ làm việc ạ.' };
 const channels = new Map(); // botId -> kênh đang chạy { stop, send, typing }
 const queue = new ChatQueue();
 const status = new Map(); // botId -> { running, error }
+const OPEN_OWNER = { id: 'open', username: '(chưa bật đăng nhập)', name: 'Chủ', role: 'chu', deptIds: [] };
 
 const mask = (t) => (t.length > 10 ? t.slice(0, 4) + '…' + t.slice(-4) : '••••');
 const pub = (b) => ({ id: b.id, platform: b.platform, label: b.label, departmentId: b.departmentId, info: b.info,
   autoReply: b.autoReply, mode: b.mode || 'public', allowed: b.allowed || [], pending: b.pending || [],
   token: mask(b.token), ...(status.get(b.id) || { running: false }) });
 const render = (s, d) => s.replaceAll('{{company}}', db.company?.name || 'công ty').replaceAll('{{department}}', d?.name || '');
+const deptName = (id) => db.departments.find((d) => d.id === id)?.name || '?';
+// Giờ Việt Nam: { day: 'YYYY-MM-DD', hm: 'HH:MM' }
+const vnNow = (t = new Date()) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(t).map((x) => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, hm: `${String(Number(p.hour) % 24).padStart(2, '0')}:${p.minute}` }; }; // một số máy trả "24" lúc nửa đêm
 
 // ---- Hộp thư hội thoại (học từ Hòm thư bot của Javis OS: tiếp quản / trả lại bot / chưa đọc / cần trả lời) ----
 const convId = (botId, chatId) => `${botId}:${chatId}`;
@@ -39,7 +52,7 @@ function getConv(bot, m) {
   if (!c) {
     c = { id: convId(bot.id, m.chatId), botId: bot.id, chatId: m.chatId, chatType: m.chatType, platform: bot.platform, name: m.from,
       departmentId: bot.departmentId, mode: 'auto', unread: 0, needsHuman: false, waitingSince: null, handoffSent: false,
-      tags: [], note: '', done: false, createdAt: Date.now(), lastAt: Date.now(), messages: [] };
+      tags: [], note: '', done: false, contract: false, createdAt: Date.now(), lastAt: Date.now(), messages: [] };
     db.conversations.push(c);
   }
   if (m.from && m.from !== c.name && !c.nameLocked) c.name = m.from;
@@ -55,7 +68,7 @@ const overdue = (c) => !!(c.waitingSince && !c.done && Date.now() - c.waitingSin
 const sumConv = (c) => { const { messages, ...r } = c; const last = messages.at(-1);
   return { ...r, last: last && { who: last.who, text: last.text.slice(0, 80), at: last.at }, overdue: overdue(c), count: messages.length }; };
 
-// Hỏi AI theo tài liệu của phòng. Lỗi hay ngoài tài liệu → null, Khung Xây dựng đi tiếp đường chuyển người (không bịa).
+// Hỏi AI theo tài liệu của phòng. Lỗi hay ngoài tài liệu → null, đi tiếp đường chuyển người (không bịa).
 async function tryAi(dep, c, text) {
   try {
     const r = await aiAnswer({ dept: dep, company: db.company?.name || 'công ty', history: c.messages.slice(0, -1), text });
@@ -63,8 +76,29 @@ async function tryAi(dep, c, text) {
     return r.answer;
   } catch (e) { addMsg(c, 'system', `AI lỗi: ${e.message}`); return null; }
 }
-
 async function botSay(ch, c, text, who = 'bot') { await ch.send(c.chatId, text); addMsg(c, who, text); }
+
+// ---- Báo cho chủ qua bot (báo cáo sáng, báo động khẩn) ----
+// Chỉ nói "đã báo" khi gửi được thật (bài học Javis: lời hứa với khách phải trung thực).
+async function notifyOwner(text) {
+  const n = db.settings.notify; const ch = n?.botId && channels.get(n.botId);
+  if (!ch || !n.chatId) throw new Error('Chưa chọn nơi nhận báo cáo, hoặc bot nhận báo cáo đang dừng');
+  await ch.send(n.chatId, text);
+}
+
+// Báo động khẩn: tin có từ khoá tai nạn, sự cố → gắn KHẨN, chuyển phòng An toàn (nếu có), báo chủ ngay.
+async function handleUrgent(c, text, word) {
+  c.urgent = true; c.needsHuman = true; if (!c.tags.includes('KHẨN')) c.tags.unshift('KHẨN');
+  const safety = db.departments.find((d) => d.urgent);
+  if (safety && c.departmentId !== safety.id) { addMsg(c, 'system', `Báo động khẩn ("${word}"): chuyển từ ${deptName(c.departmentId)} sang ${safety.name}`); c.departmentId = safety.id; }
+  audit.record('urgent', { target: c.id, detail: `${c.name}: ${text}` });
+  if (db.settings.notify.urgentEnabled === false) return;
+  if (c.urgentNotifiedAt && Date.now() - c.urgentNotifiedAt < 10 * 60e3) return; // mỗi cuộc chat tối đa 1 lần / 10 phút
+  try {
+    await notifyOwner(`🚨 KHẨN – ${db.company?.name || ''}\n${c.name} (${c.platform === 'zalo' ? 'Zalo' : 'Telegram'}${c.chatType === 'group' ? ', nhóm' : ''}):\n"${text.slice(0, 500)}"\nĐã chuyển phòng: ${deptName(c.departmentId)}. Mở hộp thư để xử lý.`);
+    c.urgentNotifiedAt = Date.now(); addMsg(c, 'system', 'Đã báo khẩn cho chủ qua bot');
+  } catch (e) { addMsg(c, 'system', `Không báo khẩn được: ${e.message}`); audit.record('notify_fail', { target: c.id, detail: e.message }); }
+}
 
 // Một tin đến từ kênh (đã chuẩn hoá). Luật an toàn: nhóm chỉ trả lời khi được gọi; chế độ ghép nối chỉ nhận người được cho phép.
 async function handleMessage(bot, m) {
@@ -80,12 +114,14 @@ async function handleMessage(bot, m) {
     return save();
   }
   const c = getConv(bot, m);
-  const dep = db.departments.find((d) => d.id === c.departmentId) || dept;
   c.done = false; c.unread++;
   if (m.unsupported) { addMsg(c, 'customer', '[tin không hỗ trợ: nền tảng không chuyển nội dung]'); return save(); }
   addMsg(c, 'customer', m.text);
   c.waitingSince ||= Date.now();
-  const sug = suggestDepartment(db.departments, c.departmentId, m.text); c.suggestDepartmentId = sug?.id || null;
+  const urgentWord = matchAny(m.text, db.settings.urgentWords);
+  if (urgentWord) await handleUrgent(c, m.text, urgentWord);
+  const dep = db.departments.find((d) => d.id === c.departmentId) || dept;
+  const sug = urgentWord ? null : suggestDepartment(db.departments, c.departmentId, m.text, c.contract); c.suggestDepartmentId = sug?.id || null;
   const silent = db.settings.paused || c.mode === 'human' || !bot.autoReply || !dep || m.text === '';
   if (silent) { c.needsHuman = true; return save(); }
   ch?.typing(m.chatId).catch(() => {});
@@ -93,10 +129,11 @@ async function handleMessage(bot, m) {
   try {
     const faq = matchFaq(dep, m.text);
     const fresh = !c.messages.some((x) => x.who !== 'customer' && Date.now() - x.at < 12 * 3600e3);
-    if (faq) { await botSay(ch, c, render(faq.answer, dep)); c.waitingSince = null; c.needsHuman = false; c.handoffSent = false; }
-    else if (isGreeting(m.text)) { await botSay(ch, c, render(dep.autoReply, dep)); c.waitingSince = null; c.needsHuman = false; }
-    else if (dep.aiEnabled && (ai = await tryAi(dep, c, m.text))) {
-      await botSay(ch, c, ai, 'bot'); c.messages.at(-1).ai = true; c.waitingSince = null; c.needsHuman = false; c.handoffSent = false;
+    const keepWaiting = () => { if (!c.urgent) { c.waitingSince = null; c.needsHuman = false; } }; // tin khẩn luôn chờ người xử lý
+    if (faq) { await botSay(ch, c, render(faq.answer, dep)); keepWaiting(); c.handoffSent = false; }
+    else if (isGreeting(m.text)) { await botSay(ch, c, render(dep.autoReply, dep)); keepWaiting(); }
+    else if (!c.urgent && dep.aiEnabled && (ai = await tryAi(dep, c, m.text))) {
+      await botSay(ch, c, ai, 'bot'); c.messages.at(-1).ai = true; keepWaiting(); c.handoffSent = false;
     }
     else {
       // Không có đáp án chắc chắn → không bịa: báo đã chuyển người, đánh dấu "cần trả lời" và đếm giờ phản hồi.
@@ -124,13 +161,132 @@ function run(bot) {
 }
 function stop(id) { channels.get(id)?.stop(); channels.delete(id); status.set(id, { running: false }); }
 
+// ---- Bảng việc giữa các phòng (ý tưởng từ task_store của Javis OS: trạng thái, lịch sử, hỏi đáp lưu riêng, chống tạo trùng) ----
+const TASK_STATUS = { moi: 'Mới', 'dang-lam': 'Đang làm', cho: 'Chờ trả lời', xong: 'Xong', huy: 'Huỷ' };
+const taskOverdue = (t) => !!(t.due && !['xong', 'huy'].includes(t.status) && t.due < vnNow().day);
+const taskEvent = (t, user, type, msg) => { t.events.push({ at: Date.now(), by: user.name || user.username, type, msg }); t.updatedAt = Date.now(); if (t.events.length > 100) t.events.splice(0, t.events.length - 100); };
+const taskView = (t) => ({ ...t, overdue: taskOverdue(t), openQuestion: t.qa.some((q) => !q.a) });
+const canSeeTask = (u, t) => auth.isOwner(u) || auth.inDept(u, t.fromDeptId) || auth.inDept(u, t.toDeptId) || t.assigneeId === u.id;
+
+// ---- Báo cáo ----
+function reportFor(user) {
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  return { at: Date.now(), departments: db.departments.filter((d) => auth.inDept(user, d.id)).map((d) => {
+    const cs = db.conversations.filter((c) => c.departmentId === d.id);
+    const waiting = cs.filter((c) => c.waitingSince && !c.done);
+    const tasks = db.tasks.filter((t) => t.toDeptId === d.id && !['xong', 'huy'].includes(t.status));
+    return { id: d.id, name: d.name, slaMinutes: d.slaMinutes ?? 120, conversations: cs.length, waiting: waiting.length,
+      overdue: waiting.filter(overdue).length, oldestWaitMin: waiting.length ? Math.round((Date.now() - Math.min(...waiting.map((c) => c.waitingSince))) / 60000) : 0,
+      urgent: cs.filter((c) => c.urgent && !c.done).length, tasksOpen: tasks.length, tasksOverdue: tasks.filter(taskOverdue).length,
+      customerMsgsToday: cs.reduce((n, c) => n + c.messages.filter((m) => m.who === 'customer' && m.at >= t0).length, 0),
+      botRepliesToday: cs.reduce((n, c) => n + c.messages.filter((m) => m.who === 'bot' && m.at >= t0).length, 0) };
+  }) };
+}
+function morningText() {
+  const r = reportFor(OPEN_OWNER), { day } = vnNow();
+  const w = r.departments.reduce((n, d) => n + d.waiting, 0), o = r.departments.reduce((n, d) => n + d.overdue, 0);
+  const lines = [`☀️ Báo cáo sáng ${day.split('-').reverse().join('/')} – ${db.company?.name || ''}`,
+    `Khách đang chờ: ${w}${o ? ` (quá hạn ${o})` : ''}`];
+  const urgent = db.conversations.filter((c) => c.urgent && !c.done);
+  if (urgent.length) lines.push(`🚨 Tin khẩn chưa xong: ${urgent.length} (${urgent.slice(0, 3).map((c) => c.name).join(', ')})`);
+  for (const d of r.departments.filter((d) => d.waiting || d.tasksOpen))
+    lines.push(`• ${d.name}: ${d.waiting} khách chờ${d.overdue ? `, ${d.overdue} quá hạn` : ''}${d.waiting ? ` (lâu nhất ${d.oldestWaitMin} phút)` : ''}; ${d.tasksOpen} việc mở${d.tasksOverdue ? `, ${d.tasksOverdue} trễ hạn` : ''}`);
+  const late = db.tasks.filter(taskOverdue).slice(0, 8);
+  if (late.length) { lines.push('Việc trễ hạn:'); for (const t of late) lines.push(`- ${t.title} (${deptName(t.fromDeptId)} → ${deptName(t.toDeptId)}, hạn ${t.due.split('-').reverse().join('/')})`); }
+  const asks = db.tasks.filter((t) => !['xong', 'huy'].includes(t.status) && t.qa.some((q) => !q.a)).length;
+  if (asks) lines.push(`Việc đang chờ trả lời câu hỏi: ${asks}`);
+  if (!w && !late.length && !urgent.length) lines.push('Không có việc tồn. 👍');
+  return lines.join('\n');
+}
+
+// ---- Lịch: mỗi 30 giây xét sao lưu hằng ngày và báo cáo sáng. Mỗi ngày đánh dấu đã làm để khởi động lại không gửi lần hai;
+// lỗi mạng thử lại sau 5, 10, 20 phút; lỗi khác thì bỏ hôm đó và ghi nhật ký (bài học reminders của Javis OS).
+let ticking = false;
+async function tick() {
+  if (ticking) return; ticking = true;
+  try {
+    const { day, hm } = vnNow();
+    if (db.meta.lastBackup !== day) {
+      try { dailyBackup(day); db.meta.lastBackup = day; save(); } catch (e) { audit.record('backup_fail', { detail: e.message }); db.meta.lastBackup = day; }
+    }
+    const n = db.settings.notify;
+    if (n.dailyEnabled && n.botId && n.chatId && hm >= (n.dailyTime || '07:30') && n.lastDaily !== day && (!n.retryAt || Date.now() >= n.retryAt)) {
+      try { await notifyOwner(morningText()); n.lastDaily = day; n.attempts = 0; n.retryAt = null; }
+      catch (e) {
+        const waits = [5, 10, 20]; n.attempts = (n.attempts || 0) + 1;
+        const transient = !/401|403|404|Chưa chọn/.test(e.message);
+        if (transient && n.attempts <= waits.length) n.retryAt = Date.now() + waits[n.attempts - 1] * 60e3;
+        else { n.lastDaily = day; n.attempts = 0; n.retryAt = null; }
+        audit.record('notify_fail', { detail: e.message });
+      }
+      save();
+    }
+  } finally { ticking = false; }
+}
+
+// ---- Quyền ----
+const ownerOnly = (ctx) => { if (!auth.isOwner(ctx.user)) throw httpErr(403, 'Chỉ chủ (Ban Giám đốc) được làm việc này'); };
+const convFor = (ctx, id) => { const c = need(db.conversations, decodeURIComponent(id)); if (!auth.inDept(ctx.user, c.departmentId)) throw httpErr(403, 'Hội thoại này thuộc phòng khác'); return c; };
+const log = (ctx, event, target, detail) => audit.record(event, { user: ctx.user, ip: ctx.ip, target, detail });
+
 const routes = {
-  'GET /api/state': () => ({ company: db.company, settings: db.settings, departments: db.departments.map((d) => ({ ...d, faqText: faqToText(d.faq), docsChars: docsFor(d).length, docsFolder: docsFolder(d) })),
-    bots: db.bots.map(pub), conversations: db.conversations.slice().sort((a, b) => b.lastAt - a.lastAt).slice(0, 300).map(sumConv),
-    templates: DEPARTMENT_TEMPLATES, ai: engineInfo() }),
-  // Thử hỏi AI của một phòng ngay trong Khung Xây dựng, không gửi gì ra Zalo/Telegram.
-  'POST /api/departments/:id/ask': async ({ text }, { id }) => {
-    const d = need(db.departments, id);
+  // ---- Đăng nhập ----
+  'GET /api/auth/me': (_, __, ctx) => ({ user: auth.publicUser(ctx.realUser), openMode: ctx.openMode, setupNeeded: ctx.openMode, roles: auth.ROLES }),
+  'POST /api/auth/setup': ({ username, name, password }, _, ctx) => {
+    if (db.auth.setupDone || db.users.length) throw httpErr(409, 'Đã có tài khoản chủ. Đăng nhập để tiếp tục.');
+    if (!/^[a-z0-9._-]{3,32}$/i.test(String(username || ''))) throw httpErr(400, 'Tên đăng nhập 3 đến 32 ký tự: chữ không dấu, số, . _ -');
+    if (!auth.validPassword(password)) throw httpErr(400, 'Mật khẩu ít nhất 8 ký tự');
+    const u = { id: uid(), username: username.toLowerCase(), name: name?.trim() || username, title: 'Chủ doanh nghiệp', role: 'chu', deptIds: [], createdAt: Date.now(), ...auth.hashPassword(password) };
+    db.users.push(u); db.auth.setupDone = true;
+    const token = auth.newSession(db, u, { remember: true, ip: ctx.ip, ua: ctx.req.headers['user-agent'] }); save();
+    audit.record('setup_owner', { user: u, ip: ctx.ip });
+    ctx.setCookie = auth.setCookie(token, true); return { user: auth.publicUser(u) };
+  },
+  'POST /api/auth/login': async ({ username, password, remember }, _, ctx) => {
+    const key = ctx.ip + '|' + String(username || '').toLowerCase();
+    if (auth.locked(key)) { audit.record('login_locked', { ip: ctx.ip, detail: username }); throw httpErr(429, 'Sai quá nhiều lần. Chờ 5 phút rồi thử lại.'); }
+    const u = db.users.find((x) => x.username === String(username || '').toLowerCase().trim() && !x.disabled);
+    if (!u || !auth.checkPassword(password, u)) {
+      await new Promise((r) => setTimeout(r, 500));
+      const nowLocked = auth.noteFail(key); audit.record(nowLocked ? 'login_locked' : 'login_fail', { ip: ctx.ip, detail: username });
+      throw httpErr(401, 'Sai tên đăng nhập hoặc mật khẩu');
+    }
+    auth.clearFails(key);
+    const token = auth.newSession(db, u, { remember, ip: ctx.ip, ua: ctx.req.headers['user-agent'] }); save();
+    audit.record('login_ok', { user: u, ip: ctx.ip });
+    ctx.setCookie = auth.setCookie(token, !!remember); return { user: auth.publicUser(u) };
+  },
+  'POST /api/auth/logout': (_, __, ctx) => { auth.dropSession(db, ctx.token); save(); log(ctx, 'logout'); ctx.setCookie = auth.clearCookie(); return { ok: true }; },
+  'POST /api/auth/password': ({ oldPassword, newPassword }, _, ctx) => {
+    const u = ctx.realUser; if (!u) throw httpErr(400, 'Chưa bật đăng nhập');
+    if (!auth.checkPassword(oldPassword, u)) throw httpErr(401, 'Mật khẩu cũ không đúng');
+    if (!auth.validPassword(newPassword)) throw httpErr(400, 'Mật khẩu mới ít nhất 8 ký tự');
+    Object.assign(u, auth.hashPassword(newPassword)); auth.dropUserSessions(db, u.id);
+    const token = auth.newSession(db, u, { remember: true, ip: ctx.ip, ua: ctx.req.headers['user-agent'] }); save();
+    log(ctx, 'user_password', u.username); ctx.setCookie = auth.setCookie(token, true); return { ok: true };
+  },
+  // Cho máy kiểm và trợ lý cài đặt: không cần đăng nhập, không chứa token hay tin khách.
+  'GET /api/health': () => ({ ok: true, company: db.company?.name || null, pack: db.company?.pack || null, departments: db.departments.length,
+    readyDepartments: db.departments.filter((d) => (d.faq?.length || 0) > 0 || (d.aiEnabled && docsFor(d).length > 0)).length,
+    loginOn: db.users.length > 0, users: db.users.filter((u) => !u.disabled).length,
+    notify: !!(db.settings.notify.botId && db.settings.notify.chatId),
+    bots: db.bots.map((b) => { const s = status.get(b.id) || {}; return { platform: b.platform, running: !!s.running, state: s.state || null, error: s.error || null }; }) }),
+
+  // ---- Trạng thái chung (lọc theo quyền) ----
+  'GET /api/state': (_, __, ctx) => {
+    const u = ctx.user, owner = auth.isOwner(u);
+    return { me: auth.publicUser(ctx.realUser) || (ctx.openMode ? auth.publicUser(OPEN_OWNER) : null), openMode: ctx.openMode,
+      company: db.company, settings: owner ? { ...db.settings, notify: { ...db.settings.notify } } : { paused: db.settings.paused },
+      departments: db.departments.map((d) => ({ ...d, faqText: faqToText(d.faq), docsChars: docsFor(d).length, docsFolder: docsFolder(d), mine: auth.inDept(u, d.id), canEdit: auth.canEditDept(u, d.id) })),
+      bots: owner ? db.bots.map(pub) : [],
+      conversations: db.conversations.filter((c) => auth.inDept(u, c.departmentId)).sort((a, b) => b.lastAt - a.lastAt).slice(0, 300).map(sumConv),
+      users: owner ? db.users.map(auth.publicUser) : db.users.filter((x) => !x.disabled).map((x) => ({ id: x.id, name: x.name, title: x.title, deptIds: x.deptIds })),
+      packs: Object.fromEntries(Object.entries(INDUSTRY_PACKS).map(([k, p]) => [k, { name: p.name, notes: p.notes, raci: p.raci, departments: p.departments }])),
+      templates: (INDUSTRY_PACKS[db.company?.pack] || INDUSTRY_PACKS.chung).departments, roles: auth.ROLES, taskStatus: TASK_STATUS, ai: engineInfo() };
+  },
+  // Thử hỏi AI của một phòng ngay trong app, không gửi gì ra Zalo/Telegram.
+  'POST /api/departments/:id/ask': async ({ text }, { id }, ctx) => {
+    const d = need(db.departments, id); if (!auth.inDept(ctx.user, d.id)) throw httpErr(403, 'Phòng này không thuộc quyền của bạn');
     if (!text?.trim()) throw httpErr(400, 'Chưa nhập câu hỏi');
     const faq = matchFaq(d, text);
     if (faq) return { source: 'faq', answer: render(faq.answer, d) };
@@ -138,101 +294,214 @@ const routes = {
       return r.answer ? { source: 'ai', answer: r.answer } : { source: 'handoff', answer: render(d.handoffReply || DEFAULT_HANDOFF, d), reason: r.reason }; }
     catch (e) { throw httpErr(502, 'AI lỗi: ' + e.message); }
   },
-  'GET /api/conversations/:id': (_, { id }) => need(db.conversations, decodeURIComponent(id)),
-  'POST /api/settings': ({ paused, hours }) => {
-    if (paused !== undefined) db.settings.paused = !!paused;
-    if (hours && db.company) db.company.hours = { ...DEFAULT_HOURS, ...db.company.hours, ...hours };
-    save(); return { settings: db.settings, hours: db.company?.hours };
-  },
-  'POST /api/conversations/:id/read': (_, { id }) => { const c = need(db.conversations, decodeURIComponent(id)); c.unread = 0; save(); return { ok: true }; },
+
+  // ---- Hộp thư ----
+  'GET /api/conversations/:id': (_, { id }, ctx) => convFor(ctx, id),
+  'POST /api/conversations/:id/read': (_, { id }, ctx) => { const c = convFor(ctx, id); c.unread = 0; save(); return { ok: true }; },
   // Tiếp quản: bot im với khách này cho tới khi trả lại. Gửi tin tay cũng là tiếp quản.
-  'POST /api/conversations/:id/mode': ({ mode }, { id }) => {
-    const c = need(db.conversations, decodeURIComponent(id));
+  'POST /api/conversations/:id/mode': ({ mode }, { id }, ctx) => {
+    const c = convFor(ctx, id);
     if (!['auto', 'human'].includes(mode)) throw httpErr(400, 'mode phải là auto hoặc human');
-    c.mode = mode; if (mode === 'auto') c.handoffSent = false; save(); return sumConv(c);
+    c.mode = mode; if (mode === 'auto') c.handoffSent = false; c.handler = mode === 'human' ? (ctx.user.name || ctx.user.username) : null;
+    log(ctx, 'conv_mode', c.id, mode); save(); return sumConv(c);
   },
-  'POST /api/conversations/:id/reply': async ({ text }, { id }) => {
-    const c = need(db.conversations, decodeURIComponent(id));
+  'POST /api/conversations/:id/reply': async ({ text }, { id }, ctx) => {
+    const c = convFor(ctx, id);
     if (!text?.trim()) throw httpErr(400, 'Chưa nhập nội dung');
-    const ch = channels.get(c.botId); if (!ch) throw httpErr(409, 'Bot đang dừng, hãy bật bot trước');
+    const ch = channels.get(c.botId); if (!ch) throw httpErr(409, 'Bot đang dừng, nhờ chủ bật bot trước');
     try { await ch.send(c.chatId, text.trim()); } catch (e) { throw httpErr(502, e.message); }
-    addMsg(c, 'staff', text.trim()); c.mode = 'human'; c.unread = 0; c.waitingSince = null; c.needsHuman = false; c.handoffSent = false; c.suggestDepartmentId = null;
-    save(); return sumConv(c);
+    addMsg(c, 'staff', text.trim(), { by: ctx.user.name || ctx.user.username });
+    c.mode = 'human'; c.handler = ctx.user.name || ctx.user.username; c.unread = 0; c.waitingSince = null; c.needsHuman = false; c.handoffSent = false; c.suggestDepartmentId = null;
+    log(ctx, 'conv_reply', c.id); save(); return sumConv(c);
   },
-  'POST /api/conversations/:id/transfer': async ({ departmentId, notify }, { id }) => {
-    const c = need(db.conversations, decodeURIComponent(id)); const to = need(db.departments, departmentId);
+  'POST /api/conversations/:id/transfer': async ({ departmentId, notify }, { id }, ctx) => {
+    const c = convFor(ctx, id); const to = need(db.departments, departmentId);
     const from = db.departments.find((d) => d.id === c.departmentId);
-    c.departmentId = to.id; c.suggestDepartmentId = null; c.needsHuman = true; c.waitingSince ||= Date.now(); c.handoffSent = true;
-    addMsg(c, 'system', `Chuyển từ ${from?.name ?? '?'} sang ${to.name}`);
+    c.departmentId = to.id; c.suggestDepartmentId = null; c.needsHuman = true; c.waitingSince ||= Date.now(); c.handoffSent = true; c.mode = 'auto'; c.handler = null;
+    addMsg(c, 'system', `${ctx.user.name || ctx.user.username} chuyển từ ${from?.name ?? '?'} sang ${to.name}`);
     if (notify !== false) { try { await channels.get(c.botId)?.send(c.chatId, render(`Dạ, em đã chuyển bạn sang bộ phận ${to.name} {{company}} để hỗ trợ nhanh hơn ạ.`, to)); addMsg(c, 'bot', `Đã báo khách chuyển sang ${to.name}`); } catch {} }
-    save(); return sumConv(c);
+    log(ctx, 'conv_transfer', c.id, `${from?.name} → ${to.name}`); save(); return sumConv(c);
   },
-  'PATCH /api/conversations/:id': ({ tags, note, name, done }, { id }) => {
-    const c = need(db.conversations, decodeURIComponent(id));
+  'PATCH /api/conversations/:id': ({ tags, note, name, done, contract }, { id }, ctx) => {
+    const c = convFor(ctx, id);
     if (Array.isArray(tags)) c.tags = [...new Set(tags.map((t) => String(t).trim()).filter(Boolean))].slice(0, 20);
     if (typeof note === 'string') c.note = note.slice(0, 2000);
     if (typeof name === 'string' && name.trim()) { c.name = name.trim().slice(0, 80); c.nameLocked = true; }
-    if (done !== undefined) { c.done = !!done; if (c.done) { c.waitingSince = null; c.needsHuman = false; c.unread = 0; } }
-    save(); return sumConv(c);
-  },
-  // Báo cáo theo phòng ban: việc đang chờ, quá hạn phản hồi, tin hôm nay.
-  'GET /api/report': () => {
-    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-    return { at: Date.now(), departments: db.departments.map((d) => {
-      const cs = db.conversations.filter((c) => c.departmentId === d.id);
-      const waiting = cs.filter((c) => c.waitingSince && !c.done);
-      return { id: d.id, name: d.name, slaMinutes: d.slaMinutes ?? 120, conversations: cs.length, waiting: waiting.length,
-        overdue: waiting.filter(overdue).length, oldestWaitMin: waiting.length ? Math.round((Date.now() - Math.min(...waiting.map((c) => c.waitingSince))) / 60000) : 0,
-        customerMsgsToday: cs.reduce((n, c) => n + c.messages.filter((m) => m.who === 'customer' && m.at >= t0).length, 0),
-        botRepliesToday: cs.reduce((n, c) => n + c.messages.filter((m) => m.who === 'bot' && m.at >= t0).length, 0) };
-    }) };
-  },
-  'GET /api/customers.csv': () => {
-    const q = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
-    const rows = [['Tên', 'Kênh', 'Phòng ban', 'Thẻ', 'Ghi chú', 'Tin cuối', 'Cần trả lời', 'Tạo lúc'].map(q).join(',')].concat(
-      db.conversations.filter((c) => c.chatType !== 'group').map((c) => [c.name, c.platform, db.departments.find((d) => d.id === c.departmentId)?.name, c.tags.join('; '),
-        c.note, new Date(c.lastAt).toISOString(), c.needsHuman ? 'có' : '', new Date(c.createdAt).toISOString()].map(q).join(',')));
-    return { __csv: '\ufeff' + rows.join('\n') };
+    if (contract !== undefined) c.contract = !!contract;
+    if (done !== undefined) { c.done = !!done; if (c.done) { c.waitingSince = null; c.needsHuman = false; c.unread = 0; c.urgent = false; } }
+    log(ctx, 'conv_change', c.id, JSON.stringify({ done, contract, tags: tags && tags.length })); save(); return sumConv(c);
   },
 
-  // Tạo doanh nghiệp + áp bộ phòng ban (mặc định: nhóm core).
-  'POST /api/company': ({ name, keys }) => {
+  // ---- Bảng việc giữa các phòng ----
+  'GET /api/tasks': (_, __, ctx) => db.tasks.filter((t) => canSeeTask(ctx.user, t)).sort((a, b) => b.updatedAt - a.updatedAt).map(taskView),
+  'POST /api/tasks': ({ title, detail, fromDeptId, toDeptId, assigneeId, due, priority, convId: cid, key }, _, ctx) => {
+    if (!title?.trim()) throw httpErr(400, 'Chưa nhập tên việc');
+    need(db.departments, toDeptId);
+    fromDeptId ||= (ctx.user.deptIds || [])[0] || toDeptId; need(db.departments, fromDeptId);
+    if (!auth.inDept(ctx.user, fromDeptId)) throw httpErr(403, 'Chỉ giao việc từ phòng của mình');
+    if (key) { const dup = db.tasks.find((t) => t.key === key); if (dup) return taskView(dup); } // bấm hai lần không tạo hai việc
+    if (assigneeId && !db.users.some((u) => u.id === assigneeId)) throw httpErr(400, 'Người nhận không tồn tại');
+    if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) throw httpErr(400, 'Hạn phải dạng YYYY-MM-DD');
+    if (cid) convFor(ctx, cid);
+    const t = { id: uid(), key: key || null, title: title.trim().slice(0, 160), detail: String(detail || '').slice(0, 4000), fromDeptId, toDeptId,
+      assigneeId: assigneeId || null, status: 'moi', priority: priority === 'gap' ? 'gap' : 'thuong', due: due || null, convId: cid || null,
+      createdBy: ctx.user.name || ctx.user.username, createdAt: Date.now(), updatedAt: Date.now(), events: [], qa: [] };
+    taskEvent(t, ctx.user, 'tao', `Giao cho ${deptName(toDeptId)}`);
+    db.tasks.push(t); log(ctx, 'task_add', t.id, t.title); save(); return taskView(t);
+  },
+  'PATCH /api/tasks/:id': ({ status: st, assigneeId, due, priority, title, detail, note }, { id }, ctx) => {
+    const t = need(db.tasks, id); if (!canSeeTask(ctx.user, t)) throw httpErr(403, 'Việc này không thuộc phòng của bạn');
+    const handler = auth.isOwner(ctx.user) || auth.inDept(ctx.user, t.toDeptId) || t.assigneeId === ctx.user.id;
+    if (st !== undefined) {
+      if (!TASK_STATUS[st]) throw httpErr(400, 'Trạng thái không hợp lệ');
+      if (st === 'huy' && !(auth.isOwner(ctx.user) || auth.inDept(ctx.user, t.fromDeptId))) throw httpErr(403, 'Chỉ phòng giao việc được huỷ');
+      if (st !== 'huy' && !handler) throw httpErr(403, 'Chỉ phòng nhận việc được đổi trạng thái');
+      taskEvent(t, ctx.user, 'trang-thai', `${TASK_STATUS[t.status]} → ${TASK_STATUS[st]}`); t.status = st;
+    }
+    if (assigneeId !== undefined) { if (!handler) throw httpErr(403, 'Chỉ phòng nhận việc được giao người');
+      t.assigneeId = assigneeId || null; taskEvent(t, ctx.user, 'giao', `Người làm: ${db.users.find((u) => u.id === assigneeId)?.name || 'chưa giao'}`); }
+    if (due !== undefined) { if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) throw httpErr(400, 'Hạn phải dạng YYYY-MM-DD'); t.due = due || null; taskEvent(t, ctx.user, 'han', `Hạn: ${due || 'bỏ hạn'}`); }
+    if (priority !== undefined) t.priority = priority === 'gap' ? 'gap' : 'thuong';
+    if (typeof title === 'string' && title.trim()) t.title = title.trim().slice(0, 160);
+    if (typeof detail === 'string') t.detail = detail.slice(0, 4000);
+    if (typeof note === 'string' && note.trim()) taskEvent(t, ctx.user, 'ghi-chu', note.trim().slice(0, 1000));
+    t.updatedAt = Date.now(); log(ctx, 'task_change', t.id, st || 'sửa'); save(); return taskView(t);
+  },
+  // Hỏi đáp lưu thành mục riêng (bài học Javis: câu hỏi lẫn trong lý do chặn thì chạy lại sẽ hỏi lại y hệt).
+  'POST /api/tasks/:id/ask': ({ q }, { id }, ctx) => {
+    const t = need(db.tasks, id); if (!canSeeTask(ctx.user, t)) throw httpErr(403, 'Việc này không thuộc phòng của bạn');
+    if (!q?.trim()) throw httpErr(400, 'Chưa nhập câu hỏi');
+    t.qa.push({ q: q.trim().slice(0, 1000), qBy: ctx.user.name || ctx.user.username, qAt: Date.now(), a: null });
+    if (t.status !== 'xong') { taskEvent(t, ctx.user, 'hoi', q.trim().slice(0, 200)); t.status = 'cho'; }
+    log(ctx, 'task_ask', t.id); save(); return taskView(t);
+  },
+  'POST /api/tasks/:id/answer': ({ i, a }, { id }, ctx) => {
+    const t = need(db.tasks, id); if (!canSeeTask(ctx.user, t)) throw httpErr(403, 'Việc này không thuộc phòng của bạn');
+    const item = t.qa[i]; if (!item) throw httpErr(404, 'Không có câu hỏi này'); if (!a?.trim()) throw httpErr(400, 'Chưa nhập câu trả lời');
+    Object.assign(item, { a: a.trim().slice(0, 2000), aBy: ctx.user.name || ctx.user.username, aAt: Date.now() });
+    taskEvent(t, ctx.user, 'tra-loi', a.trim().slice(0, 200));
+    if (t.status === 'cho' && !t.qa.some((x) => !x.a)) t.status = 'dang-lam';
+    log(ctx, 'task_answer', t.id); save(); return taskView(t);
+  },
+
+  // ---- Báo cáo, nhật ký ----
+  'GET /api/report': (_, __, ctx) => reportFor(ctx.user),
+  'GET /api/report/morning': (_, __, ctx) => { ownerOnly(ctx); return { text: morningText() }; },
+  'GET /api/audit': (_, __, ctx) => { ownerOnly(ctx); const q = ctx.query; return audit.recent(Number(q.get('limit')) || 200, { event: q.get('event') || undefined, user: q.get('user') || undefined }); },
+  'GET /api/customers.csv': (_, __, ctx) => {
+    ownerOnly(ctx); log(ctx, 'export_csv');
+    const q = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
+    const rows = [['Tên', 'Kênh', 'Phòng ban', 'Đã ký HĐ', 'Thẻ', 'Ghi chú', 'Tin cuối', 'Cần trả lời', 'Tạo lúc'].map(q).join(',')].concat(
+      db.conversations.filter((c) => c.chatType !== 'group').map((c) => [c.name, c.platform, deptName(c.departmentId), c.contract ? 'có' : '', c.tags.join('; '),
+        c.note, new Date(c.lastAt).toISOString(), c.needsHuman ? 'có' : '', new Date(c.createdAt).toISOString()].map(q).join(',')));
+    return { __csv: '﻿' + rows.join('\n') };
+  },
+
+  // ---- Cài đặt ----
+  'POST /api/settings': ({ paused, hours, notify, urgentWords }, _, ctx) => {
+    ownerOnly(ctx);
+    if (paused !== undefined) { db.settings.paused = !!paused; log(ctx, 'pause', null, paused ? 'tạm dừng' : 'bật lại'); }
+    if (hours && db.company) db.company.hours = { ...DEFAULT_HOURS, ...db.company.hours, ...hours };
+    if (notify) {
+      const n = db.settings.notify;
+      if (notify.botId !== undefined) { if (notify.botId) need(db.bots, notify.botId); n.botId = notify.botId || null; }
+      if (notify.chatId !== undefined) { n.chatId = notify.chatId || null; n.chatName = String(notify.chatName || '').slice(0, 80); }
+      if (notify.dailyTime !== undefined) { if (!/^\d{2}:\d{2}$/.test(notify.dailyTime)) throw httpErr(400, 'Giờ báo cáo dạng HH:MM'); n.dailyTime = notify.dailyTime; }
+      if (notify.dailyEnabled !== undefined) n.dailyEnabled = !!notify.dailyEnabled;
+      if (notify.urgentEnabled !== undefined) n.urgentEnabled = !!notify.urgentEnabled;
+    }
+    if (Array.isArray(urgentWords)) db.settings.urgentWords = urgentWords.map((w) => String(w).trim()).filter(Boolean).slice(0, 50);
+    if (hours || notify || urgentWords) log(ctx, 'settings_change');
+    save(); return { settings: db.settings, hours: db.company?.hours };
+  },
+  'POST /api/notify/test': async (_, __, ctx) => {
+    ownerOnly(ctx);
+    try { await notifyOwner('✅ Khung Xây dựng: thử gửi báo cáo. Nơi này sẽ nhận báo cáo sáng và báo động khẩn.\n\n' + morningText()); }
+    catch (e) { throw httpErr(502, e.message); }
+    return { ok: true };
+  },
+
+  // ---- Người dùng (chỉ chủ) ----
+  'POST /api/users': ({ username, name, title, role, deptIds, password }, _, ctx) => {
+    ownerOnly(ctx); if (ctx.openMode) throw httpErr(400, 'Tạo tài khoản chủ trước (bật đăng nhập)');
+    username = String(username || '').toLowerCase().trim();
+    if (!/^[a-z0-9._-]{3,32}$/.test(username)) throw httpErr(400, 'Tên đăng nhập 3 đến 32 ký tự: chữ không dấu, số, . _ -');
+    if (db.users.some((u) => u.username === username)) throw httpErr(409, 'Tên đăng nhập đã có');
+    if (!auth.ROLES[role]) throw httpErr(400, 'Vai trò không hợp lệ');
+    if (!auth.validPassword(password)) throw httpErr(400, 'Mật khẩu ít nhất 8 ký tự');
+    const ids = (deptIds || []).filter((d) => db.departments.some((x) => x.id === d));
+    if (role !== 'chu' && !ids.length) throw httpErr(400, 'Chọn ít nhất một phòng cho người này');
+    const u = { id: uid(), username, name: String(name || username).trim().slice(0, 60), title: String(title || '').trim().slice(0, 80), role, deptIds: role === 'chu' ? [] : ids, createdAt: Date.now(), ...auth.hashPassword(password) };
+    db.users.push(u); log(ctx, 'user_add', username, `${role} ${ids.map(deptName).join(', ')}`); save(); return auth.publicUser(u);
+  },
+  'PATCH /api/users/:id': ({ name, title, role, deptIds, disabled, password }, { id }, ctx) => {
+    ownerOnly(ctx); const u = need(db.users, id);
+    const owners = () => db.users.filter((x) => x.role === 'chu' && !x.disabled);
+    if ((role && role !== 'chu' && u.role === 'chu') || (disabled && u.role === 'chu'))
+      if (owners().length <= 1) throw httpErr(400, 'Phải còn ít nhất một tài khoản chủ đang hoạt động');
+    if (typeof name === 'string' && name.trim()) u.name = name.trim().slice(0, 60);
+    if (typeof title === 'string') u.title = title.trim().slice(0, 80);
+    if (role) { if (!auth.ROLES[role]) throw httpErr(400, 'Vai trò không hợp lệ'); u.role = role; }
+    if (Array.isArray(deptIds)) u.deptIds = deptIds.filter((d) => db.departments.some((x) => x.id === d));
+    if (disabled !== undefined) { u.disabled = !!disabled; if (u.disabled) auth.dropUserSessions(db, u.id); log(ctx, 'user_disable', u.username, String(!!disabled)); }
+    if (password) { if (!auth.validPassword(password)) throw httpErr(400, 'Mật khẩu ít nhất 8 ký tự'); Object.assign(u, auth.hashPassword(password)); auth.dropUserSessions(db, u.id); log(ctx, 'user_password', u.username); }
+    log(ctx, 'user_change', u.username); save(); return auth.publicUser(u);
+  },
+
+  // ---- Doanh nghiệp, phòng ban ----
+  'POST /api/company': ({ name, keys, pack }, _, ctx) => {
+    ownerOnly(ctx);
     if (!name?.trim()) throw httpErr(400, 'Thiếu tên doanh nghiệp');
-    db.company = { name: name.trim(), createdAt: Date.now(), hours: { ...DEFAULT_HOURS } };
-    const want = keys ?? DEPARTMENT_TEMPLATES.filter((t) => t.core).map((t) => t.key);
-    for (const t of DEPARTMENT_TEMPLATES.filter((t) => want.includes(t.key)))
-      if (!db.departments.some((d) => d.key === t.key)) db.departments.push({ id: uid(), ...t });
-    save(); return { ok: true };
+    const P = INDUSTRY_PACKS[pack] || INDUSTRY_PACKS.chung;
+    db.company = { name: name.trim(), pack: INDUSTRY_PACKS[pack] ? pack : 'chung', createdAt: Date.now(), hours: { ...DEFAULT_HOURS } };
+    const want = keys ?? P.departments.filter((t) => t.core).map((t) => t.key);
+    for (const t of P.departments.filter((t) => want.includes(t.key)))
+      if (!db.departments.some((d) => d.key === t.key)) db.departments.push({ id: uid(), ...structuredClone(t) });
+    log(ctx, 'company_create', db.company.name, db.company.pack); save(); return { ok: true };
   },
-  'POST /api/departments': ({ name, description, autoReply, key }) => {
-    const t = DEPARTMENT_TEMPLATES.find((x) => x.key === key);
+  'POST /api/departments': ({ name, description, autoReply, key }, _, ctx) => {
+    ownerOnly(ctx);
+    const t = key && ((INDUSTRY_PACKS[db.company?.pack] || INDUSTRY_PACKS.chung).departments.find((x) => x.key === key) || findTemplate(key));
     if (!t && !name?.trim()) throw httpErr(400, 'Thiếu tên phòng ban');
-    const d = t ? { id: uid(), ...t } : { id: uid(), key: 'custom-' + uid(), name: name.trim(), core: false, icon: '🏢',
+    const d = t ? { id: uid(), ...structuredClone(t) } : { id: uid(), key: 'custom-' + uid(), name: name.trim(), core: false, icon: '🏢',
       description: description || '', functions: [], autoReply: autoReply || 'Xin chào, đây là {{department}} {{company}}.' };
-    db.departments.push(d); save(); return d;
+    db.departments.push(d); log(ctx, 'dept_add', d.name); save(); return d;
   },
-  'PATCH /api/departments/:id': ({ autoReply, name, description, faqText, slaMinutes, handoffReply, routeWords, docs, aiEnabled }, { id }) => {
-    const d = need(db.departments, id);
+  'PATCH /api/departments/:id': (b, { id }, ctx) => {
+    const d = need(db.departments, id); if (!auth.canEditDept(ctx.user, d.id)) throw httpErr(403, 'Chỉ chủ hoặc trưởng phòng này được sửa');
+    const { autoReply, name, description, faqText, slaMinutes, handoffReply, routeWords, routeWordsBefore, routeWordsAfter, docs, aiEnabled, functions, notOwns, urgent } = b;
+    const list = (a) => a.map((w) => String(w).trim()).filter(Boolean);
     if (typeof docs === 'string') d.docs = docs.slice(0, 60000);
     if (aiEnabled !== undefined) d.aiEnabled = !!aiEnabled;
     if (typeof faqText === 'string') d.faq = parseFaq(faqText);
     if (Number.isFinite(slaMinutes) && slaMinutes >= 5) d.slaMinutes = Math.round(slaMinutes);
     if (typeof handoffReply === 'string') d.handoffReply = handoffReply;
-    if (Array.isArray(routeWords)) d.routeWords = routeWords.map((w) => String(w).trim()).filter(Boolean);
+    if (Array.isArray(routeWords)) d.routeWords = list(routeWords);
+    if (Array.isArray(routeWordsBefore)) d.routeWordsBefore = list(routeWordsBefore);
+    if (Array.isArray(routeWordsAfter)) d.routeWordsAfter = list(routeWordsAfter);
+    if (Array.isArray(functions)) d.functions = list(functions);
+    if (Array.isArray(notOwns)) d.notOwns = list(notOwns);
     if (typeof autoReply === 'string') d.autoReply = autoReply;
-    if (name?.trim()) d.name = name.trim();
-    if (typeof description === 'string') d.description = description;
-    save(); return d;
+    if (auth.isOwner(ctx.user)) { // tên, mô tả, phòng khẩn: chỉ chủ đổi
+      if (name?.trim()) d.name = name.trim();
+      if (typeof description === 'string') d.description = description;
+      if (urgent !== undefined) { for (const x of db.departments) x.urgent = false; d.urgent = !!urgent; }
+    }
+    log(ctx, 'dept_change', d.name); save(); return d;
   },
-  'DELETE /api/departments/:id': (_, { id }) => {
-    need(db.departments, id);
+  'DELETE /api/departments/:id': (_, { id }, ctx) => {
+    ownerOnly(ctx); const d = need(db.departments, id);
+    if (db.conversations.some((c) => c.departmentId === id && !c.done)) throw httpErr(409, 'Phòng còn hội thoại đang mở. Chuyển hoặc đánh dấu xong trước khi xoá.');
     for (const b of db.bots.filter((b) => b.departmentId === id)) stop(b.id);
     db.bots = db.bots.filter((b) => b.departmentId !== id);
-    db.departments = db.departments.filter((d) => d.id !== id); save(); return { ok: true };
+    db.departments = db.departments.filter((x) => x.id !== id);
+    for (const u of db.users) u.deptIds = (u.deptIds || []).filter((x) => x !== id);
+    log(ctx, 'dept_delete', d.name); save(); return { ok: true };
   },
 
-  // Kết nối bot: kiểm tra token với nền tảng → lưu → bật nhận tin.
-  'POST /api/bots': async ({ platform, token, departmentId, label }) => {
+  // ---- Bot (chỉ chủ) ----
+  'POST /api/bots': async ({ platform, token, departmentId, label }, _, ctx) => {
+    ownerOnly(ctx);
     if (!['zalo', 'telegram'].includes(platform)) throw httpErr(400, 'platform phải là zalo hoặc telegram');
     need(db.departments, departmentId);
     token = String(token || '').trim();
@@ -241,38 +510,39 @@ const routes = {
     try { info = await conn.verify(platform, token); }
     catch (e) { throw httpErr(400, `${platform === 'zalo' ? 'Zalo' : 'Telegram'}: ${classifyError({ code: e.code, description: e.message, network: e.network }).message}`); }
     const dup = db.bots.find((b) => b.platform === platform && b.info?.id === info.id);
-    if (dup) throw httpErr(409, `Bot này đã được kết nối (phòng ${db.departments.find((d) => d.id === dup.departmentId)?.name}). Mỗi token chỉ chạy ở một nơi, nếu không sẽ bị lỗi 409.`);
+    if (dup) throw httpErr(409, `Bot này đã được kết nối (phòng ${deptName(dup.departmentId)}). Mỗi token chỉ chạy ở một nơi, nếu không sẽ bị lỗi 409.`);
     const bot = { id: uid(), platform, token, departmentId, label: label?.trim() || info.name, info, autoReply: true, mode: 'public', allowed: [], pending: [] };
-    db.bots.push(bot); save(); run(bot); return pub(bot);
+    db.bots.push(bot); log(ctx, 'bot_add', bot.label, `${platform} → ${deptName(departmentId)}`); save(); run(bot); return pub(bot);
   },
-  'POST /api/bots/:id/toggle': ({ run: on }, { id }) => { const b = need(db.bots, id); on ? run(b) : stop(id); return pub(b); },
-  'PATCH /api/bots/:id': ({ autoReply, mode }, { id }) => {
-    const b = need(db.bots, id);
+  'POST /api/bots/:id/toggle': ({ run: on }, { id }, ctx) => { ownerOnly(ctx); const b = need(db.bots, id); on ? run(b) : stop(id); log(ctx, 'bot_toggle', b.label, on ? 'bật' : 'dừng'); return pub(b); },
+  'PATCH /api/bots/:id': ({ autoReply, mode }, { id }, ctx) => {
+    ownerOnly(ctx); const b = need(db.bots, id);
     if (autoReply !== undefined) b.autoReply = !!autoReply;
     if (mode) { if (!['public', 'pairing'].includes(mode)) throw httpErr(400, 'mode phải là public hoặc pairing'); b.mode = mode; }
-    save(); return pub(b);
+    log(ctx, 'bot_change', b.label); save(); return pub(b);
   },
-  // Ghép nối: người lạ nhắn bot ở chế độ pairing nhận mã 4 số; quản trị cho phép / từ chối ở đây.
-  'POST /api/bots/:id/pairing': ({ chatId, allow }, { id }) => {
-    const b = need(db.bots, id);
+  // Ghép nối: người lạ nhắn bot ở chế độ pairing nhận mã 4 số; chủ cho phép / từ chối ở đây.
+  'POST /api/bots/:id/pairing': ({ chatId, allow }, { id }, ctx) => {
+    ownerOnly(ctx); const b = need(db.bots, id);
     b.pending = (b.pending || []).filter((p) => p.chatId !== chatId);
     if (allow) b.allowed = [...new Set([...(b.allowed || []), String(chatId)])];
-    save(); return pub(b);
+    log(ctx, 'bot_pairing', b.label, `${chatId} ${allow ? 'cho phép' : 'từ chối'}`); save(); return pub(b);
   },
-  'DELETE /api/bots/:id': (_, { id }) => { need(db.bots, id); stop(id); db.bots = db.bots.filter((b) => b.id !== id); save(); return { ok: true }; },
+  'DELETE /api/bots/:id': (_, { id }, ctx) => {
+    ownerOnly(ctx); const b = need(db.bots, id); stop(id); db.bots = db.bots.filter((x) => x.id !== id);
+    if (db.settings.notify.botId === id) Object.assign(db.settings.notify, { botId: null, chatId: null, chatName: '' });
+    log(ctx, 'bot_remove', b.label); save(); return { ok: true };
+  },
   // Xuất hồ sơ vai từng phòng ban ra file .md (mặc định khung-xay-dung/agents/).
-  'POST /api/export-profiles': ({ dir, overwrite }) => {
-    if (!db.company) throw httpErr(400, 'Chưa tạo doanh nghiệp');
+  'POST /api/export-profiles': ({ dir, overwrite }, _, ctx) => {
+    ownerOnly(ctx); if (!db.company) throw httpErr(400, 'Chưa tạo doanh nghiệp');
     try { return exportProfiles(dir?.trim() || path.join(path.dirname(fileURLToPath(import.meta.url)), 'agents'), db.departments, db.company.name, !!overwrite); }
     catch (e) { throw httpErr(400, 'Không ghi được: ' + e.message); }
   },
-  'POST /api/bots/:id/send': async ({ chatId, text }, { id }) => {
-    const b = need(db.bots, id);
-    if (!chatId || !text) throw httpErr(400, 'Thiếu chatId hoặc text');
-    try { await channels.get(b.id)?.send(chatId, text) ?? (() => { throw new Error('Bot đang dừng, hãy bật bot trước'); })(); } catch (e) { throw httpErr(502, e.message); }
-    return { ok: true };
-  },
 };
+
+// Đường không cần đăng nhập: so KHỚP NGUYÊN, không so tiền tố (bài học Javis: tiền tố "/chat" mở luôn "/chatbots").
+const PUBLIC_API = new Set(['GET /api/auth/me', 'POST /api/auth/setup', 'POST /api/auth/login', 'POST /api/auth/logout', 'GET /api/health']);
 
 function httpErr(code, message) { return Object.assign(new Error(message), { code }); }
 function need(list, id) { const x = list.find((i) => i.id === id); if (!x) throw httpErr(404, 'Không tìm thấy'); return x; }
@@ -282,14 +552,14 @@ function match(method, url) {
     if (m !== method) continue;
     const re = new RegExp('^' + p.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$');
     const r = re.exec(url);
-    if (r) return { fn: routes[key], params: r.groups || {} };
+    if (r) return { key, fn: routes[key], params: r.groups || {} };
   }
 }
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' };
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x').pathname;
-  const send = (code, body, type = 'application/json') => { res.writeHead(code, { 'content-type': type }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
+  const u = new URL(req.url, 'http://x'), url = u.pathname;
+  const send = (code, body, type = 'application/json', extra = {}) => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', ...extra }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
   // Chặn trang web lạ gọi API local (CSRF/DNS-rebinding): chỉ nhận Host là localhost.
   const host = (req.headers.host || '').replace(/:\d+$/, '');
   if (!['localhost', '127.0.0.1', 'khung.localhost'].includes(host)) return send(403, { error: 'Host không hợp lệ' });
@@ -298,11 +568,16 @@ const server = http.createServer(async (req, res) => {
     if (!r) return send(404, { error: 'Không có API này' });
     if (req.method !== 'GET' && req.headers.origin && new URL(req.headers.origin).host !== req.headers.host)
       return send(403, { error: 'Origin không hợp lệ' });
+    const token = auth.cookieToken(req), realUser = auth.sessionUser(db, token);
+    const openMode = db.users.length === 0 && !db.auth.setupDone; // chưa có chủ: chạy như trước, giao diện nhắc bật đăng nhập
+    const ctx = { req, ip: req.socket.remoteAddress || '', token, realUser, openMode, user: realUser || (openMode ? OPEN_OWNER : null), query: u.searchParams };
+    if (!ctx.user && !PUBLIC_API.has(r.key)) return send(401, { error: 'Cần đăng nhập', login: true });
     try {
       let raw = ''; for await (const c of req) raw += c;
-      const out = (await r.fn(raw ? JSON.parse(raw) : {}, r.params)) ?? {};
-      if (out.__csv !== undefined) { res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="khach-hang.csv"' }); return res.end(out.__csv); }
-      send(200, out);
+      const out = (await r.fn(raw ? JSON.parse(raw) : {}, r.params, ctx)) ?? {};
+      const extra = ctx.setCookie ? { 'set-cookie': ctx.setCookie } : {};
+      if (out.__csv !== undefined) { res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="khach-hang.csv"', ...extra }); return res.end(out.__csv); }
+      send(200, out, 'application/json', extra);
     } catch (e) { send(e.code >= 400 && e.code < 600 ? e.code : 500, { error: e.message }); }
     return;
   }
@@ -314,5 +589,6 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, HOST, () => {
   console.log(`Khung Xây dựng đang chạy: http://localhost:${PORT}  (hoặc http://khung.localhost:${PORT})`);
   for (const b of db.bots) run(b); // bật lại các bot đã kết nối
+  tick(); setInterval(tick, 30e3);
 });
-for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const id of [...channels.keys()]) stop(id); process.exit(0); });
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const id of [...channels.keys()]) stop(id); try { save(); } catch {} process.exit(0); });

@@ -8,7 +8,7 @@ const loi = [], ok = [];
 const check = (cond, okMsg, errMsg) => (cond ? ok : loi).push(cond ? okMsg : errMsg);
 
 async function state() {
-  try { const r = await fetch(URL + '/api/state', { signal: AbortSignal.timeout(5000) }); return await r.json(); }
+  try { const r = await fetch(URL + '/api/health', { signal: AbortSignal.timeout(5000) }); return await r.json(); }
   catch { return null; }
 }
 
@@ -21,12 +21,12 @@ ok.push(claude ? 'Có Claude Code dòng lệnh (AI trả lời được)' : 'CH�
 const s = await state();
 check(!!s, `App đang chạy ở ${URL}`, `App chưa chạy ở ${URL}: chạy npm start`);
 if (s && chang >= 2) {
-  check(!!s.company?.name, `Công ty: ${s.company?.name}`, 'Chưa tạo công ty');
-  check(s.departments.length >= 1, `${s.departments.length} phòng ban`, 'Chưa có phòng ban');
+  check(!!s.company, `Công ty: ${s.company}`, 'Chưa tạo công ty');
+  check(s.departments >= 1, `${s.departments} phòng ban`, 'Chưa có phòng ban');
+  check(s.loginOn, `Đã bật đăng nhập (${s.users} người dùng)`, 'Chưa bật đăng nhập: tab Người dùng → Tạo tài khoản chủ');
 }
 if (s && chang >= 3) {
-  const ready = s.departments.filter((d) => (d.faq?.length || 0) > 0 || (d.aiEnabled && d.docsChars > 0));
-  check(ready.length >= 1, `${ready.length} phòng có FAQ hoặc tài liệu AI`, 'Chưa phòng nào có FAQ hoặc tài liệu');
+  check(s.readyDepartments >= 1, `${s.readyDepartments} phòng có FAQ hoặc tài liệu AI`, 'Chưa phòng nào có FAQ hoặc tài liệu');
 }
 const bots = (p) => (s?.bots || []).filter((b) => b.platform === p);
 const live = (p) => bots(p).filter((b) => b.running && b.state !== 'error' && !b.error);
@@ -35,6 +35,7 @@ if (s && chang === 5) check(live('zalo').length >= 1, `${live('zalo').length} bo
 if (s && chang === 6) {
   const any = (s.bots || []).filter((b) => b.running && !b.error);
   check(any.length >= 1, `${any.length} bot đang chạy`, 'Không có bot nào đang chạy');
+  check(s.notify, 'Đã chọn nơi nhận báo cáo sáng và báo động khẩn', 'Chưa chọn nơi nhận báo cáo (tab Cài đặt)');
   let auto = false;
   if (process.platform === 'win32') auto = fs.existsSync(`${process.env.APPDATA}\Microsoft\Windows\Start Menu\Programs\Startup\KhungXayDung.lnk`);
   else { try { auto = execFileSync('systemctl', ['is-enabled', process.env.KHUNG_NAME || 'khung-xay-dung'], { encoding: 'utf8' }).trim() === 'enabled'; } catch {} }
