@@ -4,16 +4,22 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEPARTMENT_TEMPLATES } from './lib/departments.mjs';
+import { DEPARTMENT_TEMPLATES, DEFAULT_HANDOFF } from './lib/departments.mjs';
 import { load, save, uid } from './lib/store.mjs';
 import * as conn from './lib/connectors.mjs';
 import { exportProfiles } from './lib/agents.mjs';
 import { ChatQueue, classifyError } from './lib/gateway.mjs';
+import { matchFaq, suggestDepartment, isGreeting, parseFaq, faqToText, withinHours } from './lib/text.mjs';
 
 const PORT = Number(process.env.PORT || 4747);
 const HOST = '127.0.0.1'; // chỉ máy chị truy cập được — token bot nằm ở đây
 const PUB = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const db = load();
+db.conversations ||= []; db.settings ||= { paused: false };
+for (const d of db.departments) { const t = DEPARTMENT_TEMPLATES.find((x) => x.key === d.key); // dữ liệu cũ: bổ sung trường mới
+  if (t) { d.routeWords ??= t.routeWords; d.slaMinutes ??= t.slaMinutes; } }
+const DEFAULT_HOURS = { enabled: false, start: '08:00', end: '17:30', days: [1, 2, 3, 4, 5, 6],
+  afterHoursMessage: 'Dạ, hiện {{company}} đang ngoài giờ làm việc. Em đã ghi nhận tin nhắn của bạn và sẽ phản hồi ngay khi vào giờ làm việc ạ.' };
 const channels = new Map(); // botId -> kênh đang chạy { stop, send, typing }
 const queue = new ChatQueue();
 const status = new Map(); // botId -> { running, error }
@@ -24,29 +30,70 @@ const pub = (b) => ({ id: b.id, platform: b.platform, label: b.label, department
   token: mask(b.token), ...(status.get(b.id) || { running: false }) });
 const render = (s, d) => s.replaceAll('{{company}}', db.company?.name || 'công ty').replaceAll('{{department}}', d?.name || '');
 
-const log = (b, entry) => { db.inbox.unshift({ at: Date.now(), botId: b.id, platform: b.platform,
-  department: db.departments.find((d) => d.id === b.departmentId)?.name, ...entry }); db.inbox.length = Math.min(db.inbox.length, 200); };
+// ---- Hộp thư hội thoại (học từ Hòm thư bot của Javis OS: tiếp quản / trả lại bot / chưa đọc / cần trả lời) ----
+const convId = (botId, chatId) => `${botId}:${chatId}`;
+function getConv(bot, m) {
+  let c = db.conversations.find((x) => x.id === convId(bot.id, m.chatId));
+  if (!c) {
+    c = { id: convId(bot.id, m.chatId), botId: bot.id, chatId: m.chatId, chatType: m.chatType, platform: bot.platform, name: m.from,
+      departmentId: bot.departmentId, mode: 'auto', unread: 0, needsHuman: false, waitingSince: null, handoffSent: false,
+      tags: [], note: '', done: false, createdAt: Date.now(), lastAt: Date.now(), messages: [] };
+    db.conversations.push(c);
+  }
+  if (m.from && m.from !== c.name && !c.nameLocked) c.name = m.from;
+  return c;
+}
+function addMsg(c, who, text, extra = {}) {
+  c.messages.push({ at: Date.now(), who, text, ...extra }); c.lastAt = Date.now();
+  const cap = c.chatType === 'group' ? 100 : 300; // nhóm chỉ giữ 100 tin gần nhất
+  if (c.messages.length > cap) c.messages.splice(0, c.messages.length - cap);
+}
+const sla = (c) => (db.departments.find((d) => d.id === c.departmentId)?.slaMinutes ?? 120) * 60000;
+const overdue = (c) => !!(c.waitingSince && !c.done && Date.now() - c.waitingSince > sla(c));
+const sumConv = (c) => { const { messages, ...r } = c; const last = messages.at(-1);
+  return { ...r, last: last && { who: last.who, text: last.text.slice(0, 80), at: last.at }, overdue: overdue(c), count: messages.length }; };
+
+async function botSay(ch, c, text, who = 'bot') { await ch.send(c.chatId, text); addMsg(c, who, text); }
 
 // Một tin đến từ kênh (đã chuẩn hoá). Luật an toàn: nhóm chỉ trả lời khi được gọi; chế độ ghép nối chỉ nhận người được cho phép.
 async function handleMessage(bot, m) {
   const ch = channels.get(bot.id);
   const dept = db.departments.find((d) => d.id === bot.departmentId);
-  if (m.unsupported) { log(bot, { from: m.from, text: '[tin không hỗ trợ: nền tảng không chuyển nội dung]' }); return save(); }
   if (m.chatType === 'group' && !m.addressed) return; // trong nhóm: im khi không ai gọi bot
   if ((bot.mode || 'public') === 'pairing' && !(bot.allowed || []).includes(m.chatId)) {
     bot.pending ||= [];
-    let p = bot.pending.find((x) => x.chatId === m.chatId);
-    if (!p) { p = { chatId: m.chatId, name: m.from, code: String(1000 + Math.floor(Math.random() * 9000)), at: Date.now() }; bot.pending.push(p);
-      try { await ch?.send(m.chatId, `Mã ghép nối của bạn: ${p.code}. Hãy đọc mã này cho quản trị viên để được cho phép.`); } catch {} }
-    log(bot, { from: m.from, text: `[chờ ghép nối, mã ${p.code}]` }); return save();
+    if (!bot.pending.some((x) => x.chatId === m.chatId)) {
+      const p = { chatId: m.chatId, name: m.from, code: String(1000 + Math.floor(Math.random() * 9000)), at: Date.now() }; bot.pending.push(p);
+      try { await ch?.send(m.chatId, `Mã ghép nối của bạn: ${p.code}. Hãy đọc mã này cho quản trị viên để được cho phép.`); } catch {}
+    }
+    return save();
   }
-  log(bot, { from: m.from, text: m.text });
-  const entry = db.inbox[0];
-  if (bot.autoReply && dept && m.text !== '') {
-    ch?.typing(m.chatId).catch(() => {});
-    const reply = render(dept.autoReply, dept);
-    try { await ch.send(m.chatId, reply); entry.reply = reply; } catch (e) { entry.error = e.message; }
-  }
+  const c = getConv(bot, m);
+  const dep = db.departments.find((d) => d.id === c.departmentId) || dept;
+  c.done = false; c.unread++;
+  if (m.unsupported) { addMsg(c, 'customer', '[tin không hỗ trợ: nền tảng không chuyển nội dung]'); return save(); }
+  addMsg(c, 'customer', m.text);
+  c.waitingSince ||= Date.now();
+  const sug = suggestDepartment(db.departments, c.departmentId, m.text); c.suggestDepartmentId = sug?.id || null;
+  const silent = db.settings.paused || c.mode === 'human' || !bot.autoReply || !dep || m.text === '';
+  if (silent) { c.needsHuman = true; return save(); }
+  ch?.typing(m.chatId).catch(() => {});
+  try {
+    const faq = matchFaq(dep, m.text);
+    const fresh = !c.messages.some((x) => x.who !== 'customer' && Date.now() - x.at < 12 * 3600e3);
+    if (faq) { await botSay(ch, c, render(faq.answer, dep)); c.waitingSince = null; c.needsHuman = false; c.handoffSent = false; }
+    else if (isGreeting(m.text)) { await botSay(ch, c, render(dep.autoReply, dep)); c.waitingSince = null; c.needsHuman = false; }
+    else {
+      // Không có đáp án chắc chắn → không bịa: báo đã chuyển người, đánh dấu "cần trả lời" và đếm giờ phản hồi.
+      c.needsHuman = true;
+      if (!c.handoffSent) {
+        const out = !withinHours(db.company?.hours);
+        const msg = out ? (db.company.hours.afterHoursMessage || DEFAULT_HOURS.afterHoursMessage) : (dep.handoffReply || DEFAULT_HANDOFF);
+        if (fresh && !out) await botSay(ch, c, render(dep.autoReply, dep));
+        await botSay(ch, c, render(msg, dep)); c.handoffSent = true;
+      }
+    }
+  } catch (e) { addMsg(c, 'system', `Lỗi gửi: ${e.message}`); c.needsHuman = true; }
   save();
 }
 
@@ -63,13 +110,70 @@ function run(bot) {
 function stop(id) { channels.get(id)?.stop(); channels.delete(id); status.set(id, { running: false }); }
 
 const routes = {
-  'GET /api/state': () => ({ company: db.company, departments: db.departments, bots: db.bots.map(pub), inbox: db.inbox.slice(0, 50),
+  'GET /api/state': () => ({ company: db.company, settings: db.settings, departments: db.departments.map((d) => ({ ...d, faqText: faqToText(d.faq) })),
+    bots: db.bots.map(pub), conversations: db.conversations.slice().sort((a, b) => b.lastAt - a.lastAt).slice(0, 300).map(sumConv),
     templates: DEPARTMENT_TEMPLATES }),
+  'GET /api/conversations/:id': (_, { id }) => need(db.conversations, decodeURIComponent(id)),
+  'POST /api/settings': ({ paused, hours }) => {
+    if (paused !== undefined) db.settings.paused = !!paused;
+    if (hours && db.company) db.company.hours = { ...DEFAULT_HOURS, ...db.company.hours, ...hours };
+    save(); return { settings: db.settings, hours: db.company?.hours };
+  },
+  'POST /api/conversations/:id/read': (_, { id }) => { const c = need(db.conversations, decodeURIComponent(id)); c.unread = 0; save(); return { ok: true }; },
+  // Tiếp quản: bot im với khách này cho tới khi trả lại. Gửi tin tay cũng là tiếp quản.
+  'POST /api/conversations/:id/mode': ({ mode }, { id }) => {
+    const c = need(db.conversations, decodeURIComponent(id));
+    if (!['auto', 'human'].includes(mode)) throw httpErr(400, 'mode phải là auto hoặc human');
+    c.mode = mode; if (mode === 'auto') c.handoffSent = false; save(); return sumConv(c);
+  },
+  'POST /api/conversations/:id/reply': async ({ text }, { id }) => {
+    const c = need(db.conversations, decodeURIComponent(id));
+    if (!text?.trim()) throw httpErr(400, 'Chưa nhập nội dung');
+    const ch = channels.get(c.botId); if (!ch) throw httpErr(409, 'Bot đang dừng, hãy bật bot trước');
+    try { await ch.send(c.chatId, text.trim()); } catch (e) { throw httpErr(502, e.message); }
+    addMsg(c, 'staff', text.trim()); c.mode = 'human'; c.unread = 0; c.waitingSince = null; c.needsHuman = false; c.handoffSent = false; c.suggestDepartmentId = null;
+    save(); return sumConv(c);
+  },
+  'POST /api/conversations/:id/transfer': async ({ departmentId, notify }, { id }) => {
+    const c = need(db.conversations, decodeURIComponent(id)); const to = need(db.departments, departmentId);
+    const from = db.departments.find((d) => d.id === c.departmentId);
+    c.departmentId = to.id; c.suggestDepartmentId = null; c.needsHuman = true; c.waitingSince ||= Date.now(); c.handoffSent = true;
+    addMsg(c, 'system', `Chuyển từ ${from?.name ?? '?'} sang ${to.name}`);
+    if (notify !== false) { try { await channels.get(c.botId)?.send(c.chatId, render(`Dạ, em đã chuyển bạn sang bộ phận ${to.name} {{company}} để hỗ trợ nhanh hơn ạ.`, to)); addMsg(c, 'bot', `Đã báo khách chuyển sang ${to.name}`); } catch {} }
+    save(); return sumConv(c);
+  },
+  'PATCH /api/conversations/:id': ({ tags, note, name, done }, { id }) => {
+    const c = need(db.conversations, decodeURIComponent(id));
+    if (Array.isArray(tags)) c.tags = [...new Set(tags.map((t) => String(t).trim()).filter(Boolean))].slice(0, 20);
+    if (typeof note === 'string') c.note = note.slice(0, 2000);
+    if (typeof name === 'string' && name.trim()) { c.name = name.trim().slice(0, 80); c.nameLocked = true; }
+    if (done !== undefined) { c.done = !!done; if (c.done) { c.waitingSince = null; c.needsHuman = false; c.unread = 0; } }
+    save(); return sumConv(c);
+  },
+  // Báo cáo theo phòng ban: việc đang chờ, quá hạn phản hồi, tin hôm nay.
+  'GET /api/report': () => {
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    return { at: Date.now(), departments: db.departments.map((d) => {
+      const cs = db.conversations.filter((c) => c.departmentId === d.id);
+      const waiting = cs.filter((c) => c.waitingSince && !c.done);
+      return { id: d.id, name: d.name, slaMinutes: d.slaMinutes ?? 120, conversations: cs.length, waiting: waiting.length,
+        overdue: waiting.filter(overdue).length, oldestWaitMin: waiting.length ? Math.round((Date.now() - Math.min(...waiting.map((c) => c.waitingSince))) / 60000) : 0,
+        customerMsgsToday: cs.reduce((n, c) => n + c.messages.filter((m) => m.who === 'customer' && m.at >= t0).length, 0),
+        botRepliesToday: cs.reduce((n, c) => n + c.messages.filter((m) => m.who === 'bot' && m.at >= t0).length, 0) };
+    }) };
+  },
+  'GET /api/customers.csv': () => {
+    const q = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
+    const rows = [['Tên', 'Kênh', 'Phòng ban', 'Thẻ', 'Ghi chú', 'Tin cuối', 'Cần trả lời', 'Tạo lúc'].map(q).join(',')].concat(
+      db.conversations.filter((c) => c.chatType !== 'group').map((c) => [c.name, c.platform, db.departments.find((d) => d.id === c.departmentId)?.name, c.tags.join('; '),
+        c.note, new Date(c.lastAt).toISOString(), c.needsHuman ? 'có' : '', new Date(c.createdAt).toISOString()].map(q).join(',')));
+    return { __csv: '\ufeff' + rows.join('\n') };
+  },
 
   // Tạo doanh nghiệp + áp bộ phòng ban (mặc định: nhóm core).
   'POST /api/company': ({ name, keys }) => {
     if (!name?.trim()) throw httpErr(400, 'Thiếu tên doanh nghiệp');
-    db.company = { name: name.trim(), createdAt: Date.now() };
+    db.company = { name: name.trim(), createdAt: Date.now(), hours: { ...DEFAULT_HOURS } };
     const want = keys ?? DEPARTMENT_TEMPLATES.filter((t) => t.core).map((t) => t.key);
     for (const t of DEPARTMENT_TEMPLATES.filter((t) => want.includes(t.key)))
       if (!db.departments.some((d) => d.key === t.key)) db.departments.push({ id: uid(), ...t });
@@ -82,8 +186,12 @@ const routes = {
       description: description || '', functions: [], autoReply: autoReply || 'Xin chào, đây là {{department}} {{company}}.' };
     db.departments.push(d); save(); return d;
   },
-  'PATCH /api/departments/:id': ({ autoReply, name, description }, { id }) => {
+  'PATCH /api/departments/:id': ({ autoReply, name, description, faqText, slaMinutes, handoffReply, routeWords }, { id }) => {
     const d = need(db.departments, id);
+    if (typeof faqText === 'string') d.faq = parseFaq(faqText);
+    if (Number.isFinite(slaMinutes) && slaMinutes >= 5) d.slaMinutes = Math.round(slaMinutes);
+    if (typeof handoffReply === 'string') d.handoffReply = handoffReply;
+    if (Array.isArray(routeWords)) d.routeWords = routeWords.map((w) => String(w).trim()).filter(Boolean);
     if (typeof autoReply === 'string') d.autoReply = autoReply;
     if (name?.trim()) d.name = name.trim();
     if (typeof description === 'string') d.description = description;
@@ -165,7 +273,9 @@ const server = http.createServer(async (req, res) => {
       return send(403, { error: 'Origin không hợp lệ' });
     try {
       let raw = ''; for await (const c of req) raw += c;
-      send(200, (await r.fn(raw ? JSON.parse(raw) : {}, r.params)) ?? {});
+      const out = (await r.fn(raw ? JSON.parse(raw) : {}, r.params)) ?? {};
+      if (out.__csv !== undefined) { res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="khach-hang.csv"' }); return res.end(out.__csv); }
+      send(200, out);
     } catch (e) { send(e.code >= 400 && e.code < 600 ? e.code : 500, { error: e.message }); }
     return;
   }
