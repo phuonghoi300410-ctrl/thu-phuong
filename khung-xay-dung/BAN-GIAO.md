@@ -1,0 +1,37 @@
+# Bàn giao: Khung Xây dựng (phiên cloud → phiên laptop)
+
+Chị Phương chốt **nhập làm một**: từ giờ phiên laptop làm tiếp toàn bộ, phiên cloud dừng.
+Trả lời chị bằng tiếng Việt, ngắn, nói thẳng việc nào chưa test bot thật.
+
+## 1. Đổi tên (làm trước)
+Rose đã đổi thành **Khung Xây dựng** (tên tạm, vì nhầm với Rose của Phanes).
+- Thư mục `rose/` → `khung-xay-dung/`. Sau `git pull`, nếu `rose/` cũ còn `data/` hoặc `tai-lieu/` thì chuyển sang `khung-xay-dung/`, đổi `rose.json` thành `khung.json`, rồi xoá `rose/`.
+- Biến môi trường `ROSE_*` → `KHUNG_*`: `KHUNG_AI`, `KHUNG_AI_MODEL`, `KHUNG_AI_TIMEOUT`, `KHUNG_CLAUDE_BIN`, `KHUNG_ANTHROPIC_BASE`, `KHUNG_DATA`, `KHUNG_ZALO_BASE`, `KHUNG_TELEGRAM_BASE`.
+- Địa chỉ: http://localhost:4747 hoặc http://khung.localhost:4747.
+- Commit AI của phiên laptop (09192b3) đã được merge và đổi tên; HEAD nhánh `claude/kind-shannon-d2mund`. Cập nhật bộ nhớ của phiên laptop (tên mới, thư mục mới).
+
+## 2. Đã có (chỉ test bằng bot Zalo/Telegram GIẢ, CHƯA thử bot thật)
+- Kênh Zalo Bot chính thức + Telegram, mỗi kênh một file (`lib/channels/`), sổ đăng ký `lib/connectors.mjs`.
+- `lib/gateway.mjs`: chống trùng message_id, nuốt tin tồn khi bật, cắt tin theo trần ký tự (Zalo 1900, Telegram 3500), hàng đợi từng cuộc chat, dịch lỗi ra tiếng người.
+- Zalo: "Request timeout" của long-poll là nhịp rảnh, không báo lỗi; chỉ báo đỏ khi 401/403/404/429 hoặc gãy 3 vòng liên tiếp.
+- Chặn kết nối trùng token; chế độ ghép nối nhân viên bằng mã 4 số; nhóm chỉ trả lời khi được gọi.
+- Hộp thư hội thoại: tiếp quản / trả lại bot, chuyển phòng (có gợi ý theo từ khoá), thẻ, ghi chú, đánh dấu xong, lọc cần trả lời / quá hạn.
+- FAQ không dấu theo phòng, giờ làm việc (UTC+7), hạn phản hồi (SLA) theo phòng, báo cáo theo phòng, xuất CSV khách, nút tạm dừng khẩn cấp.
+- Xuất hồ sơ vai từng phòng ra `khung-xay-dung/agents/*.md`.
+- AI trả lời theo tài liệu từng phòng (`lib/ai.mjs`, của phiên laptop).
+- `NOTICE.md` ghi công Javis OS (MIT). Không còn phụ thuộc Phanes lúc chạy.
+
+## 3. Việc tiếp theo chị yêu cầu
+a) Chạy thử với bot thật và sửa lỗi tìm được.
+b) **Đóng gói để chị copy cài cho doanh nghiệp khác**, như người bán Phanes bán cho chị. Khuôn học từ gói Phanes-SME-HocVien: `CLAUDE.md` dặn trợ lý dẫn đường (khách chỉ nói chuyện, trợ lý tự cài và hướng dẫn tạo token Zalo/Telegram), `BAT-DAU-TAI-DAY.md`, "câu lệnh bắt đầu", `cai-dat/`, `tien-do.json`. Không đóng gói `data/khung.json`, token, tài liệu thật của chị.
+c) Thêm vào gói **hướng dẫn cài lên VPS** (tự khởi động lại khi máy khởi động lại, ví dụ systemd).
+d) Sau khi ổn định: **chuyển toàn bộ lên Google Drive** (thư mục riêng tư, không chia sẻ công khai) vì laptop chị yếu. Tuyệt đối không đưa lên Drive: `data/khung.json`, `tai-lieu/` thật, `.env`, file khoá. Chị xác nhận đã thấy đủ file trên Drive rồi mới được xoá bản trùng trên laptop (`E:\Rose`, thư mục tạm `rose-src`...); **hỏi chị trước khi xoá**. Báo chị link thư mục Drive.
+e) Chị chưa trả lời câu "chép ra `E:\Rose`?": tạm thời **để sau**, vì máy yếu và sẽ chuyển lên Drive/VPS.
+
+## 4. Lưu ý khi bán / cài cho khách
+- Mỗi khách token và dữ liệu riêng, mỗi khách nên một VPS riêng.
+- Bot phải chạy liên tục (long polling). Laptop yếu không nên làm chỗ chạy. Lựa chọn đã tra (29/11/2026, giá nên đối chiếu lại trang nhà cung cấp): VPS Việt Nam 1 CPU 1GB khoảng 90–135 nghìn đồng/tháng (Hostingviet, Cloudfly); VPS nước ngoài khoảng 4–5,5 USD/tháng; Oracle Cloud miễn phí **không nên** (hay thu hồi máy rảnh, đã giảm gói); Cloudflare Workers miễn phí 100.000 lượt/ngày nhưng phải viết lại vì app nhận tin bằng polling và lưu bằng file; máy "box" của chị có thể ngủ nên không hợp.
+- AI trả lời: hiện chạy bằng Claude Code đăng nhập trên máy (tính vào hạn mức gói Claude). Trên VPS phải đăng nhập Claude Code ở đó hoặc dùng khoá API (trả tiền theo lượt). Chỉ dùng FAQ thì VPS 1GB là đủ; có AI nên chừa 2GB (ước chừng, chưa đo).
+- Zalo cá nhân (API không chính thức) **chưa làm**, có thể bị khoá tài khoản. Nếu làm: tắt sẵn, dùng số đăng ký tên công ty, không nhắn trước, không hàng loạt, tách hai số (nội bộ và chăm sóc khách). Khách chỉ nhắn riêng thì dùng Zalo Bot chính thức.
+- Bot đọc tin nhóm và gửi cho AI: không đưa vào nhóm nhạy cảm (lương, hợp đồng).
+- Bản quyền: phần học từ Javis OS là MIT (giữ `NOTICE.md`). Phần Phanes SME thuộc bản quyền Phạm Duy Anh: không chép nguyên tài liệu/mã riêng của Phanes vào gói bán; chị nên đọc điều khoản gói Phanes trước khi bán lại.
