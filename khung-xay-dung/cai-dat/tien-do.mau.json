@@ -1,0 +1,21 @@
+{
+  "_doc": "Tiến độ cài đặt của doanh nghiệp. Trợ lý đọc mỗi phiên và ghi sau mỗi bước; khách không sửa tay.",
+  "phien_ban_goi": "1.0.0",
+  "ho_so": {
+    "goi_khach_la": "",
+    "tro_ly_xung_la": "em",
+    "ten_cong_ty": "",
+    "nganh": "",
+    "noi_chay": "may_nay",
+    "ghi_chu": ""
+  },
+  "chang_hien_tai": 1,
+  "chang": {
+    "1": { "ten": "Cài máy", "trang_thai": "chua", "ghi_chu": "" },
+    "2": { "ten": "Công ty và phòng ban", "trang_thai": "chua", "ghi_chu": "" },
+    "3": { "ten": "Tài liệu và FAQ", "trang_thai": "chua", "ghi_chu": "" },
+    "4": { "ten": "Bot Telegram", "trang_thai": "chua", "ghi_chu": "" },
+    "5": { "ten": "Bot Zalo", "trang_thai": "chua", "ghi_chu": "" },
+    "6": { "ten": "Chạy cả ngày", "trang_thai": "chua", "ghi_chu": "" }
+  }
+}

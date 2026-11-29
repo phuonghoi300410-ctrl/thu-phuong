@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Khung Xây dựng — tạo phòng ban & kết nối bot Zalo / Telegram cho doanh nghiệp. Chạy local, không phụ thuộc thư viện.
+import './lib/env.mjs'; // phải đứng đầu
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';

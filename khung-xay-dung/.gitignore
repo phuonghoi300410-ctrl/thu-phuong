@@ -1,3 +1,8 @@
 data/
 tai-lieu/*
 !tai-lieu/README.md
+agents/
+.env
+tien-do.json
+dist/
+cai-dat/chay-an.vbs

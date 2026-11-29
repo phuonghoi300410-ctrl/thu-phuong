@@ -1,0 +1,19 @@
+# Mẫu dịch vụ systemd. cai-vps.sh tự thay __APP__ và __USER__.
+[Unit]
+Description=Khung Xay dung (phong ban + bot Zalo/Telegram)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__APP__
+ExecStart=/usr/bin/env node server.mjs
+Restart=always
+RestartSec=5
+# Biến môi trường đọc từ __APP__/.env (app tự đọc). Không ghi khoá vào file này.
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
