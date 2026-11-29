@@ -54,16 +54,20 @@ function render(){
   <details><summary>Lấy token ở đâu?</summary><ul>
    <li><b>Zalo:</b> mở Zalo → tìm "Zalo Bot Manager" (OA) → Tạo bot → nhận token qua tin nhắn. Tài liệu: <a href="https://bot.zaloplatforms.com/docs" target="_blank" rel="noopener">bot.zaloplatforms.com/docs</a></li>
    <li><b>Telegram:</b> chat với <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> → /newbot → nhận token.</li>
-   <li>Rose nhận tin bằng long polling nên <b>không cần domain/HTTPS</b>; chỉ cần máy đang chạy Rose. Token chỉ lưu ở <code>rose/data/rose.json</code> trên máy chị.</li></ul></details></div>
+   <li>Rose nhận tin bằng long polling nên <b>không cần domain/HTTPS</b>; mỗi token chỉ chạy được ở một nơi; chỉ cần máy đang chạy Rose. Token chỉ lưu ở <code>rose/data/rose.json</code> trên máy chị.</li></ul></details></div>
   <div class="grid" style="margin-top:12px">${S.bots.map(b=>`<div class="card"><h3>${b.platform==='zalo'?'Zalo':'Telegram'} · ${esc(b.label)}</h3>
    <div class="mut">Phòng: ${esc(dn(b.departmentId))} · token ${esc(b.token)}</div>
-   <div>${b.running?'<span class="ok">● đang nhận tin</span>':'<span class="mut">○ đã dừng</span>'} ${b.error?`<div class="err">${esc(b.error)}</div>`:''}</div>
+   <div>${!b.running?'<span class="mut">○ đã dừng</span>':b.state==='polling'?'<span class="ok">● đang nhận tin</span>':b.state==='conflict'?'<span class="err">● xung đột token</span>':b.state==='error'?'<span class="err">● lỗi</span>':'<span class="mut">◌ đang khởi động…</span>'} ${b.error?`<div class="err">${esc(b.error)}</div>`:''}</div>
+   <div class="row" style="margin-top:6px"><select style="width:auto" onchange="act(()=>api('PATCH','/api/bots/${b.id}',{mode:this.value}))"><option value="public" ${b.mode!=='pairing'?'selected':''}>Ai nhắn cũng trả lời (khách)</option><option value="pairing" ${b.mode==='pairing'?'selected':''}>Chỉ người được cho phép (nội bộ)</option></select></div>
+   ${(b.pending||[]).map(p=>`<div class="msg">🔔 <b>${esc(p.name)}</b> xin ghép nối · mã <b>${esc(p.code)}</b>
+     <button onclick="act(()=>api('POST','/api/bots/${b.id}/pairing',{chatId:'${esc(p.chatId)}',allow:true}))">Cho phép</button>
+     <button class="d" onclick="act(()=>api('POST','/api/bots/${b.id}/pairing',{chatId:'${esc(p.chatId)}',allow:false}))">Từ chối</button></div>`).join('')}
    <div class="row" style="margin-top:6px"><button onclick="act(()=>api('POST','/api/bots/${b.id}/toggle',{run:${!b.running}}))">${b.running?'Dừng':'Bật'}</button>
    <label><input type="checkbox" style="width:auto" ${b.autoReply?'checked':''} onchange="act(()=>api('PATCH','/api/bots/${b.id}',{autoReply:this.checked}))"> tự trả lời</label>
    <button class="d" style="margin-left:auto" onclick="if(confirm('Gỡ bot này?'))act(()=>api('DELETE','/api/bots/${b.id}'))">Gỡ</button></div></div>`).join('')}</div></section>
- <section><h2>Xuất sang Phanes</h2><div class="card"><p class="mut">Tạo mỗi phòng thành một file Agent (<code>agents/&lt;phòng&gt;.md</code>) đúng khuôn Phanes/JAVIS. Trong Phanes, trang <b>Chatbot</b> sẽ gắn bot Zalo/Telegram vào Agent này.</p>
-  <input id="bdir" placeholder="Thư mục brain, vd: E:\\phanes\\app\\brains\\Brain Default"><label><input type="checkbox" id="bov" style="width:auto"> ghi đè file đã có</label>
-  <p><button onclick="act(async()=>{const r=await api('POST','/api/export-phanes',{brainDir:$('#bdir').value,overwrite:$('#bov').checked});toast('Đã ghi '+r.written.length+', bỏ qua '+r.skipped.length+' → '+r.dir)})">Xuất Agent</button></p></div></section>
+ <section><h2>Xuất hồ sơ phòng ban</h2><div class="card"><p class="mut">Mỗi phòng ra một file <code>.md</code> (vai trò, chức năng, luật trả lời an toàn) để đọc, sửa hoặc dùng làm lời dặn khi gắn AI.</p>
+  <input id="pdir" placeholder="Thư mục lưu (để trống = rose/agents)"><label><input type="checkbox" id="bov" style="width:auto"> ghi đè file đã có</label>
+  <p><button onclick="act(async()=>{const r=await api('POST','/api/export-profiles',{dir:$('#pdir').value,overwrite:$('#bov').checked});toast('Đã ghi '+r.written.length+', bỏ qua '+r.skipped.length+' → '+r.dir)})">Xuất hồ sơ</button></p></div></section>
  <section><h2>Tin nhắn gần đây</h2><div class="card">${S.inbox.map(m=>`<div class="msg"><b>${esc(m.department)}</b> · ${m.platform} · ${new Date(m.at).toLocaleTimeString('vi-VN')} — <b>${esc(m.from)}</b>: ${esc(m.text)}${m.reply?`<div class="mut">↳ ${esc(m.reply)}</div>`:''}${m.error?`<div class="err">↳ lỗi gửi: ${esc(m.error)}</div>`:''}</div>`).join('')||'<span class="mut">Chưa có tin nhắn. Nhắn thử cho bot của chị nhé.</span>'}</div></section>`}
 function mk(){act(()=>api('POST','/api/company',{name:$('#cn').value,keys:[...document.querySelectorAll('.tk:checked')].map(x=>x.value)}))}
 function addBot(){act(async()=>{await api('POST','/api/bots',{platform:$('#bp').value,departmentId:$('#bd').value,token:$('#bt').value,label:$('#bl').value});toast('✅ Đã kết nối')})}

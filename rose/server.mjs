@@ -7,42 +7,60 @@ import { fileURLToPath } from 'node:url';
 import { DEPARTMENT_TEMPLATES } from './lib/departments.mjs';
 import { load, save, uid } from './lib/store.mjs';
 import * as conn from './lib/connectors.mjs';
-import { exportAgents } from './lib/phanes.mjs';
+import { exportProfiles } from './lib/agents.mjs';
+import { ChatQueue, classifyError } from './lib/gateway.mjs';
 
 const PORT = Number(process.env.PORT || 4747);
 const HOST = '127.0.0.1'; // chỉ máy chị truy cập được — token bot nằm ở đây
 const PUB = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const db = load();
-const stops = new Map(); // botId -> hàm dừng polling
+const channels = new Map(); // botId -> kênh đang chạy { stop, send, typing }
+const queue = new ChatQueue();
 const status = new Map(); // botId -> { running, error }
 
 const mask = (t) => (t.length > 10 ? t.slice(0, 4) + '…' + t.slice(-4) : '••••');
 const pub = (b) => ({ id: b.id, platform: b.platform, label: b.label, departmentId: b.departmentId, info: b.info,
-  autoReply: b.autoReply, token: mask(b.token), ...(status.get(b.id) || { running: false }) });
+  autoReply: b.autoReply, mode: b.mode || 'public', allowed: b.allowed || [], pending: b.pending || [],
+  token: mask(b.token), ...(status.get(b.id) || { running: false }) });
 const render = (s, d) => s.replaceAll('{{company}}', db.company?.name || 'công ty').replaceAll('{{department}}', d?.name || '');
 
-async function handleUpdate(bot, raw) {
-  const m = conn.normalize(bot.platform, raw);
-  if (!m || !m.chatId) return;
+const log = (b, entry) => { db.inbox.unshift({ at: Date.now(), botId: b.id, platform: b.platform,
+  department: db.departments.find((d) => d.id === b.departmentId)?.name, ...entry }); db.inbox.length = Math.min(db.inbox.length, 200); };
+
+// Một tin đến từ kênh (đã chuẩn hoá). Luật an toàn: nhóm chỉ trả lời khi được gọi; chế độ ghép nối chỉ nhận người được cho phép.
+async function handleMessage(bot, m) {
+  const ch = channels.get(bot.id);
   const dept = db.departments.find((d) => d.id === bot.departmentId);
-  db.inbox.unshift({ at: Date.now(), botId: bot.id, department: dept?.name, platform: bot.platform, from: m.from, text: m.text });
-  db.inbox.length = Math.min(db.inbox.length, 200);
-  let reply = null;
-  if (bot.autoReply && dept && m.text !== '') reply = render(dept.autoReply, dept);
-  if (reply) {
-    try { await conn.send(bot.platform, bot.token, m.chatId, reply); db.inbox[0].reply = reply; }
-    catch (e) { db.inbox[0].error = e.message; }
+  if (m.unsupported) { log(bot, { from: m.from, text: '[tin không hỗ trợ: nền tảng không chuyển nội dung]' }); return save(); }
+  if (m.chatType === 'group' && !m.addressed) return; // trong nhóm: im khi không ai gọi bot
+  if ((bot.mode || 'public') === 'pairing' && !(bot.allowed || []).includes(m.chatId)) {
+    bot.pending ||= [];
+    let p = bot.pending.find((x) => x.chatId === m.chatId);
+    if (!p) { p = { chatId: m.chatId, name: m.from, code: String(1000 + Math.floor(Math.random() * 9000)), at: Date.now() }; bot.pending.push(p);
+      try { await ch?.send(m.chatId, `Mã ghép nối của bạn: ${p.code}. Hãy đọc mã này cho quản trị viên để được cho phép.`); } catch {} }
+    log(bot, { from: m.from, text: `[chờ ghép nối, mã ${p.code}]` }); return save();
+  }
+  log(bot, { from: m.from, text: m.text });
+  const entry = db.inbox[0];
+  if (bot.autoReply && dept && m.text !== '') {
+    ch?.typing(m.chatId).catch(() => {});
+    const reply = render(dept.autoReply, dept);
+    try { await ch.send(m.chatId, reply); entry.reply = reply; } catch (e) { entry.error = e.message; }
   }
   save();
 }
 
 function run(bot) {
   stop(bot.id);
-  status.set(bot.id, { running: true });
-  stops.set(bot.id, conn.startPolling(bot, (u) => handleUpdate(bot, u),
-    (err) => status.set(bot.id, { running: true, error: err || undefined })));
+  status.set(bot.id, { running: true, state: 'starting' });
+  const ch = conn.createChannel(bot, {
+    onStatus: ({ state, error, kind }) => status.set(bot.id, { running: true, state, error, kind }),
+    onMessage: (m) => queue.run(`${bot.id}:${m.chatId}`, () => handleMessage(bot, m)),
+    onLog: (t) => console.error(t),
+  });
+  channels.set(bot.id, ch);
 }
-function stop(id) { stops.get(id)?.(); stops.delete(id); status.set(id, { running: false }); }
+function stop(id) { channels.get(id)?.stop(); channels.delete(id); status.set(id, { running: false }); }
 
 const routes = {
   'GET /api/state': () => ({ company: db.company, departments: db.departments, bots: db.bots.map(pub), inbox: db.inbox.slice(0, 50),
@@ -73,7 +91,7 @@ const routes = {
   },
   'DELETE /api/departments/:id': (_, { id }) => {
     need(db.departments, id);
-    for (const b of db.bots.filter((b) => b.departmentId === id)) { stop(b.id); }
+    for (const b of db.bots.filter((b) => b.departmentId === id)) stop(b.id);
     db.bots = db.bots.filter((b) => b.departmentId !== id);
     db.departments = db.departments.filter((d) => d.id !== id); save(); return { ok: true };
   },
@@ -86,24 +104,37 @@ const routes = {
     if (!token) throw httpErr(400, 'Thiếu token bot');
     let info;
     try { info = await conn.verify(platform, token); }
-    catch (e) { throw httpErr(400, `Token không hợp lệ hoặc không kết nối được ${platform}: ${e.message}`); }
-    const bot = { id: uid(), platform, token, departmentId, label: label?.trim() || info.name, info, autoReply: true };
+    catch (e) { throw httpErr(400, `${platform === 'zalo' ? 'Zalo' : 'Telegram'}: ${classifyError({ code: e.code, description: e.message, network: e.network }).message}`); }
+    const dup = db.bots.find((b) => b.platform === platform && b.info?.id === info.id);
+    if (dup) throw httpErr(409, `Bot này đã được kết nối (phòng ${db.departments.find((d) => d.id === dup.departmentId)?.name}). Mỗi token chỉ chạy ở một nơi, nếu không sẽ bị lỗi 409.`);
+    const bot = { id: uid(), platform, token, departmentId, label: label?.trim() || info.name, info, autoReply: true, mode: 'public', allowed: [], pending: [] };
     db.bots.push(bot); save(); run(bot); return pub(bot);
   },
   'POST /api/bots/:id/toggle': ({ run: on }, { id }) => { const b = need(db.bots, id); on ? run(b) : stop(id); return pub(b); },
-  'PATCH /api/bots/:id': ({ autoReply }, { id }) => { const b = need(db.bots, id); b.autoReply = !!autoReply; save(); return pub(b); },
+  'PATCH /api/bots/:id': ({ autoReply, mode }, { id }) => {
+    const b = need(db.bots, id);
+    if (autoReply !== undefined) b.autoReply = !!autoReply;
+    if (mode) { if (!['public', 'pairing'].includes(mode)) throw httpErr(400, 'mode phải là public hoặc pairing'); b.mode = mode; }
+    save(); return pub(b);
+  },
+  // Ghép nối: người lạ nhắn bot ở chế độ pairing nhận mã 4 số; quản trị cho phép / từ chối ở đây.
+  'POST /api/bots/:id/pairing': ({ chatId, allow }, { id }) => {
+    const b = need(db.bots, id);
+    b.pending = (b.pending || []).filter((p) => p.chatId !== chatId);
+    if (allow) b.allowed = [...new Set([...(b.allowed || []), String(chatId)])];
+    save(); return pub(b);
+  },
   'DELETE /api/bots/:id': (_, { id }) => { need(db.bots, id); stop(id); db.bots = db.bots.filter((b) => b.id !== id); save(); return { ok: true }; },
-  // Xuất mỗi phòng thành file Agent chuẩn Phanes: <brainDir>/agents/<slug>.md
-  'POST /api/export-phanes': ({ brainDir, overwrite }) => {
+  // Xuất hồ sơ vai từng phòng ban ra file .md (mặc định rose/agents/).
+  'POST /api/export-profiles': ({ dir, overwrite }) => {
     if (!db.company) throw httpErr(400, 'Chưa tạo doanh nghiệp');
-    if (!brainDir?.trim()) throw httpErr(400, 'Thiếu đường dẫn brain');
-    try { return exportAgents(brainDir.trim(), db.departments, db.company.name, !!overwrite); }
+    try { return exportProfiles(dir?.trim() || path.join(path.dirname(fileURLToPath(import.meta.url)), 'agents'), db.departments, db.company.name, !!overwrite); }
     catch (e) { throw httpErr(400, 'Không ghi được: ' + e.message); }
   },
   'POST /api/bots/:id/send': async ({ chatId, text }, { id }) => {
     const b = need(db.bots, id);
     if (!chatId || !text) throw httpErr(400, 'Thiếu chatId hoặc text');
-    try { await conn.send(b.platform, b.token, chatId, text); } catch (e) { throw httpErr(502, e.message); }
+    try { await channels.get(b.id)?.send(chatId, text) ?? (() => { throw new Error('Bot đang dừng, hãy bật bot trước'); })(); } catch (e) { throw httpErr(502, e.message); }
     return { ok: true };
   },
 };
@@ -147,4 +178,4 @@ server.listen(PORT, HOST, () => {
   console.log(`🌹 Rose đang chạy: http://localhost:${PORT}  (hoặc http://rose.localhost:${PORT})`);
   for (const b of db.bots) run(b); // bật lại các bot đã kết nối
 });
-for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const id of stops.keys()) stop(id); process.exit(0); });
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const id of [...channels.keys()]) stop(id); process.exit(0); });
