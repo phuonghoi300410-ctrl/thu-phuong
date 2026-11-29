@@ -36,6 +36,7 @@ const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'vừa xong':m
 const dn=id=>S.departments.find(d=>d.id===id)?.name||'?';
 async function load(force){
  const a=document.activeElement; if(!force&&a&&a.matches('input,textarea,select')&&a.id!=='reply'){return}
+ if(!force&&tab==='depts')return; // tab Phòng ban đang soạn: không tự vẽ lại kẻo mất chữ đang gõ, mục đang mở, câu trả lời thử
  S=await api('GET','/api/state');
  $('#co').textContent=S.company?.name||'';
  $('#pausebar').innerHTML=S.settings.paused?`<div class="pause">⏸ Đang TẠM DỪNG: bot vẫn nhận tin nhưng không tự trả lời. <button onclick="act(()=>api('POST','/api/settings',{paused:false}))">Bật lại</button></div>`:'';
@@ -94,6 +95,13 @@ function deptView(){
   <ul>${(d.functions||[]).map(f=>`<li>${esc(f)}</li>`).join('')}</ul>
   <details><summary>Câu hỏi thường gặp (bot tự trả lời)</summary><p class="mut">Mỗi dòng: <code>từ khoá 1, từ khoá 2 => câu trả lời</code>. Khách gõ có dấu hay không dấu đều khớp. Không khớp thì bot không bịa, báo đã chuyển người.</p>
    <textarea rows="5" id="fq-${d.id}">${esc(d.faqText)}</textarea></details>
+  <details><summary>Trả lời bằng AI theo tài liệu ${d.aiEnabled?'<span class="tag">đang bật</span>':''}</summary>
+   <p class="mut">Câu nào không có trong FAQ thì AI đọc tài liệu của phòng để trả lời. Tài liệu không có thì AI không bịa, Rose chuyển người như cũ. Máy chạy: <b>${esc(S.ai?.engine||'')}</b> (${esc(S.ai?.model||'')}).</p>
+   <label><input type="checkbox" style="width:auto" id="ai-${d.id}" ${d.aiEnabled?'checked':''}> Bật AI cho phòng này</label>
+   <label class="mut">Tài liệu (giá, chính sách, giờ mở cửa, quy trình…). Có thể bỏ thêm file .md/.txt vào <code>${esc(d.docsFolder||'')}</code></label>
+   <textarea rows="6" id="dc-${d.id}">${esc(d.docs||'')}</textarea><p class="mut">Đang có ${d.docsChars||0} ký tự tài liệu.</p>
+   <div class="row"><input id="ask-${d.id}" placeholder="Thử hỏi như khách, vd: shop mở cửa mấy giờ?" style="flex:1"><button onclick="askDept('${d.id}')">Thử hỏi</button></div>
+   <p class="mut" id="ans-${d.id}"></p></details>
   <details><summary>Tin tự động & hạn phản hồi</summary><label class="mut">Lời chào</label><textarea rows="2" id="ar-${d.id}">${esc(d.autoReply)}</textarea>
    <label class="mut">Khi chuyển người thật</label><textarea rows="2" id="ho-${d.id}">${esc(d.handoffReply||'')}</textarea>
    <label class="mut">Hạn phản hồi (phút) — quá hạn sẽ báo đỏ</label><input type="number" id="sl-${d.id}" value="${d.slaMinutes??120}">
@@ -103,7 +111,8 @@ function deptView(){
   <input id="cname" placeholder="…hoặc tên phòng tuỳ chọn" style="width:200px"><button onclick="act(()=>api('POST','/api/departments',{name:$('#cname').value}))">+ Thêm</button></p>`:''}
  <h2>Xuất hồ sơ phòng ban</h2><div class="card"><p class="mut">Mỗi phòng ra một file <code>.md</code> (vai trò, chức năng, luật trả lời an toàn) để đọc, sửa hoặc làm lời dặn khi gắn AI.</p><input id="pdir" placeholder="Thư mục lưu (để trống = rose/agents)">
   <label><input type="checkbox" id="bov" style="width:auto"> ghi đè file đã có</label><p><button onclick="act(async()=>{const r=await api('POST','/api/export-profiles',{dir:$('#pdir').value,overwrite:$('#bov').checked});toast('Đã ghi '+r.written.length+', bỏ qua '+r.skipped.length+' → '+r.dir)})">Xuất hồ sơ</button></p></div>`}
-const saveDept=id=>act(async()=>{await api('PATCH','/api/departments/'+id,{faqText:$('#fq-'+id).value,autoReply:$('#ar-'+id).value,handoffReply:$('#ho-'+id).value,slaMinutes:Number($('#sl-'+id).value),routeWords:$('#rw-'+id).value.split(',')});toast('Đã lưu')});
+async function askDept(id){const o=$('#ans-'+id);o.textContent='Đang hỏi…';try{const r=await api('POST','/api/departments/'+id+'/ask',{text:$('#ask-'+id).value});o.textContent=({faq:'[FAQ] ',ai:'[AI] ',handoff:'[Chuyển người] '}[r.source]||'')+r.answer+(r.reason?' ('+r.reason+')':'')}catch(e){o.textContent='⚠️ '+e.message}}
+const saveDept=id=>act(async()=>{await api('PATCH','/api/departments/'+id,{docs:$('#dc-'+id).value,aiEnabled:$('#ai-'+id).checked,faqText:$('#fq-'+id).value,autoReply:$('#ar-'+id).value,handoffReply:$('#ho-'+id).value,slaMinutes:Number($('#sl-'+id).value),routeWords:$('#rw-'+id).value.split(',')});toast('Đã lưu')});
 
 /* ---------- Bot ---------- */
 function botView(){

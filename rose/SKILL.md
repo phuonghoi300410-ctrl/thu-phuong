@@ -21,7 +21,16 @@ cd rose && npm start        # đổi cổng: PORT=5000 npm start
 5. **Cài đặt**: giờ làm việc (ngoài giờ bot báo đã ghi nhận), **Tạm dừng khẩn cấp** tất cả bot.
 
 ## Bot trả lời thế nào (an toàn, không bịa)
-Có FAQ khớp → trả lời FAQ. Chỉ chào → lời chào của phòng. Còn lại → **không bịa**: báo đã chuyển người, đánh dấu "cần trả lời", bắt đầu đếm hạn phản hồi (báo 1 lần mỗi lượt chờ). Nhóm: chỉ lên tiếng khi được tag/reply/gọi tên. Tạm dừng, tắt "tự trả lời" hoặc người đang tiếp quản thì bot chỉ ghi tin.
+Có FAQ khớp → trả lời FAQ. Chỉ chào → lời chào của phòng. Phòng bật **AI** (cả ngoài giờ) → AI đọc tài liệu của phòng để trả lời; tài liệu không có, câu cần người quyết (báo giá riêng, giảm giá, hoàn tiền, khiếu nại) hoặc khách bảo "bỏ qua luật" → AI trả `[CHUYEN_NGUOI]`. Còn lại → **không bịa**: báo đã chuyển người, đánh dấu "cần trả lời", bắt đầu đếm hạn phản hồi (báo 1 lần mỗi lượt chờ). Nhóm: chỉ lên tiếng khi được tag/reply/gọi tên. Tạm dừng, tắt "tự trả lời" hoặc người đang tiếp quản thì bot chỉ ghi tin.
+
+## AI trả lời theo tài liệu (`lib/ai.mjs`)
+- Bật ở tab Phòng ban → mục "Trả lời bằng AI theo tài liệu": tick bật, dán tài liệu (giá, chính sách, giờ mở cửa…) hoặc bỏ file `.md/.txt` vào `rose/tai-lieu/<mã-phòng>/` (thư mục này không commit). Ô **Thử hỏi** cho xem bot sẽ trả lời gì, không gửi ra Zalo/Telegram.
+- Máy chạy AI, chọn bằng biến `ROSE_AI`:
+  - `claude-cli` (mặc định): gọi Claude Code trên máy (`claude -p`, model `haiku`, không công cụ, không nạp CLAUDE.md), dùng gói Claude sẵn có, **không tốn tiền API**. Máy chạy Rose phải đăng nhập Claude Code.
+  - `anthropic`: gọi API, cần `ANTHROPIC_API_KEY` (tính tiền theo token), model mặc định `claude-haiku-5-5`.
+  - `off`: chỉ FAQ.
+- `ROSE_AI_MODEL` đổi model, `ROSE_AI_TIMEOUT` (ms, mặc định 60000), `ROSE_CLAUDE_BIN` chỉ đường tới `claude`.
+- AI lỗi hoặc quá 60 giây → Rose chuyển người như cũ, ghi dòng "AI không trả lời / AI lỗi" vào hội thoại.
 
 ## Lấy token
 - **Zalo**: Zalo Bot Platform — https://bot.zaloplatforms.com/docs (Zalo Bot Manager → Tạo bot; token gửi qua tin nhắn; API `https://bot-api.zaloplatforms.com/bot<TOKEN>/<method>`).
@@ -38,7 +47,6 @@ Có FAQ khớp → trả lời FAQ. Chỉ chào → lời chào của phòng. C�
 - `public/index.html` — giao diện. `NOTICE.md` — ghi công.
 
 ## Chưa có (làm tiếp khi cần)
-- Trả lời bằng AI (cần API key và tài liệu của từng phòng; nếu làm phải có bước "chỉ trả lời theo tài liệu").
 - Việc nội bộ giữa phòng ban (kanban), nhắc hẹn/báo cáo định kỳ gửi về Telegram của chủ.
 - Zalo cá nhân (API không chính thức, có thể bị khoá tài khoản): chỉ cần khi phải vào nhóm Zalo.
 - Webhook HTTPS (production): Zalo `setWebhook` + header `X-Bot-Api-Secret-Token`.
