@@ -115,3 +115,15 @@ e) Chị chưa trả lời câu "chép ra `E:\Rose`?": tạm thời **để sau*
   - 44 luồng đều đúng mã phòng.
   - Bấm thử trên bộ 7 phòng có việc trễ và việc gấp trễ.
 - Chưa có: ô công trình (CT-A, CT-B…) như ảnh mẫu, vì app chưa lưu công trình. Luồng là đề xuất, công ty thật sửa trong `FLOWS`.
+
+## 10. Bản 1.6.0 (30/11/2026): bước duyệt của giám đốc (theo phiếu PHIEU-MAY-20261130-01)
+
+- Việc có `loai` (viec | bao-gia), `canDuyet` và `giaChot`. Báo giá thì luôn cần duyệt. Có thêm trạng thái "Chờ duyệt"; bảng việc giờ có 5 cột.
+- Luồng duyệt:
+  - Phòng nhận làm xong thì bấm Gửi duyệt. Phòng nhận không tự chuyển sang Xong được, và khi việc đang chờ duyệt thì cũng không tự kéo về được.
+  - Chỉ Chủ (giám đốc) được: Duyệt (việc sang Xong), Trả lại (bắt buộc ghi lý do, việc về Đang làm), điền giá chốt.
+  - Báo giá chưa có giá chốt thì không duyệt được.
+- Lệnh mới: `POST /api/tasks/:id/gia-chot`, `/duyet`, `/tra-lai`.
+- Báo cáo sáng có thêm mục "Chờ giám đốc duyệt".
+- Trong bộ 7 phòng: việc mẫu "Soạn báo giá nháp" (Kinh doanh) là báo giá; việc mẫu "Công nợ quá hạn, tin nhắc nháp" (Tài chính) là việc cần duyệt.
+- Đã kiểm: bài thử bước duyệt 15/15; ba bài thử cũ 37/37, 12/12, 17/17.

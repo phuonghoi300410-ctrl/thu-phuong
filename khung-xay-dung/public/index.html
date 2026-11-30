@@ -54,7 +54,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:
 .stat{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--brand)}
 #toast{position:fixed;bottom:20px;left:calc(50% + var(--rail)/2);transform:translateX(-50%);background:var(--bg3);color:var(--ink);border:1px solid var(--brand);padding:10px 16px;border-radius:10px;display:none;z-index:30;max-width:90vw;box-shadow:var(--glow)}
 .bar{padding:9px 16px;text-align:center;font-weight:600}.bar.pause{background:rgba(255,125,125,.12);color:var(--err);border-bottom:1px solid rgba(255,125,125,.4)}.bar.open{background:rgba(255,209,102,.08);color:var(--warn);border-bottom:1px solid rgba(255,209,102,.35)}.bar button{margin-left:10px;padding:5px 11px;border-color:currentColor;background:transparent;color:inherit}
-.kanban{display:grid;grid-template-columns:repeat(4,minmax(230px,1fr));gap:12px;overflow-x:auto;align-items:start}
+.kanban{display:grid;grid-template-columns:repeat(5,minmax(210px,1fr));gap:12px;overflow-x:auto;align-items:start}
 .col{background:rgba(11,15,8,.8);border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}.col h3{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut);margin:2px 4px 10px}
 .task{border:1px solid var(--line);border-left:3px solid var(--line);border-radius:9px;padding:9px 10px;margin-bottom:8px;background:var(--bg3);cursor:pointer;transition:border-color .12s,transform .12s}
 .task:hover{border-color:#3c4d27;transform:translateY(-1px)}.task.gap{border-left-color:var(--brand)}.task.late{border-left-color:var(--err)}.task b{font-size:14px}
@@ -184,7 +184,8 @@ const transfer=d=>act(()=>api('POST',`/api/conversations/${enc(sel)}/transfer`,{
 const send=()=>{const v=$('#reply').value;act(async()=>{await api('POST',`/api/conversations/${enc(sel)}/reply`,{text:v});$('#reply').value=''})};
 
 /* ---------- Việc giữa các phòng ---------- */
-const COLS=[['moi','Mới'],['dang-lam','Đang làm'],['cho','Chờ trả lời'],['xong','Xong']];
+const COLS=[['moi','Mới'],['dang-lam','Đang làm'],['cho','Chờ trả lời'],['cho-duyet','Chờ duyệt'],['xong','Xong']];
+const canDuyet=t=>!!(t.canDuyet||t.loai==='bao-gia'),vnd=n=>Number(n).toLocaleString('vi-VN')+'đ';
 function tasksView(){
  const mineIds=S.departments.filter(d=>d.mine).map(d=>d.id);
  const list=tasks.filter(t=>t.status!=='huy'&&(!taskMine||t.assigneeId===S.me?.id)&&(!deptFilter||t.toDeptId===deptFilter||t.fromDeptId===deptFilter));
@@ -193,7 +194,7 @@ function tasksView(){
   <label class="mut"><input type="checkbox" style="width:auto" ${taskMine?'checked':''} onchange="taskMine=this.checked;tasksView()"> Chỉ việc giao cho tôi</label></div>
  <p class="mut">Một việc có một phòng nhận. Phòng nhận đổi trạng thái; phòng giao được huỷ. Hỏi lại thì việc sang "Chờ trả lời" tới khi có người trả lời.</p>
  <div class="kanban">${COLS.map(([k,l])=>{const ts=list.filter(t=>t.status===k);return `<div class="col"><h3>${l} <span class="mut">${ts.length}</span></h3>${ts.map(t=>`<div class="task ${t.overdue?'late':t.priority==='gap'?'gap':''}" onclick="openTask('${t.id}')">
-   <b>${esc(t.title)}</b><div class="mut">${esc(dn(t.fromDeptId))} → ${esc(dn(t.toDeptId))}</div><div class="row mut">${t.assigneeId?'👤 '+esc(un(t.assigneeId)):'<span>chưa giao người</span>'}${t.due?`<span class="${t.overdue?'err':''}">hạn ${fmtD(t.due)}</span>`:''}${t.priority==='gap'?'<span class="tag">gấp</span>':''}${t.openQuestion?'<span class="tag s">có câu hỏi</span>':''}</div></div>`).join('')||'<p class="mut">Trống</p>'}</div>`}).join('')}</div>
+   <b>${esc(t.title)}</b><div class="mut">${esc(dn(t.fromDeptId))} → ${esc(dn(t.toDeptId))}</div><div class="row mut">${t.assigneeId?'👤 '+esc(un(t.assigneeId)):'<span>chưa giao người</span>'}${t.due?`<span class="${t.overdue?'err':''}">hạn ${fmtD(t.due)}</span>`:''}${t.priority==='gap'?'<span class="tag">gấp</span>':''}${t.loai==='bao-gia'?'<span class="tag s">báo giá</span>':canDuyet(t)?'<span class="tag s">cần duyệt</span>':''}${t.openQuestion?'<span class="tag s">có câu hỏi</span>':''}</div></div>`).join('')||'<p class="mut">Trống</p>'}</div>`}).join('')}</div>
  <div id="td" style="margin-top:12px"></div>`;
  if(taskSel)openTask(taskSel)}
 function newTask(convId){
@@ -203,20 +204,28 @@ function newTask(convId){
   <div class="row"><span class="mut">Từ</span><select id="ntf" style="width:auto">${mine.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select><span class="mut">giao cho</span>
    <select id="ntp" style="width:auto">${S.departments.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select>
    <select id="nta" style="width:auto"><option value="">Chưa chọn người</option></select><span class="mut">hạn</span><input id="ntu" type="date" style="width:auto" min="${today()}">
-   <label><input type="checkbox" id="ntg" style="width:auto"> gấp</label></div>
+   <label><input type="checkbox" id="ntg" style="width:auto"> gấp</label>
+   <select id="ntl" style="width:auto"><option value="viec">Việc thường</option><option value="bao-gia">Báo giá (giám đốc chốt giá)</option></select>
+   <label><input type="checkbox" id="ntk" style="width:auto"> cần giám đốc duyệt</label></div>
   <p class="row"><button class="p" onclick="saveTask(${convId?`'${esc(convId)}'`:'null'})">Giao việc</button><button onclick="$('#nt-form').remove()">Huỷ</button></p></div>`);
  const fill=()=>{const to=$('#ntp').value;$('#nta').innerHTML='<option value="">Chưa chọn người</option>'+S.users.filter(u=>(u.deptIds||[]).includes(to)).map(u=>`<option value="${u.id}">${esc(u.name)}${u.title?' · '+esc(u.title):''}</option>`).join('')};
  $('#ntp').onchange=fill;fill();$('#ntt').focus()}
 function saveTask(convId){const key='k'+Date.now()+Math.random().toString(36).slice(2,6);
- act(async()=>{const t=await api('POST','/api/tasks',{title:$('#ntt').value,detail:$('#ntd').value,fromDeptId:$('#ntf').value,toDeptId:$('#ntp').value,assigneeId:$('#nta').value||null,due:$('#ntu').value||null,priority:$('#ntg').checked?'gap':'thuong',convId,key});taskSel=t.id;toast('Đã giao việc cho '+dn(t.toDeptId))})}
+ act(async()=>{const t=await api('POST','/api/tasks',{title:$('#ntt').value,detail:$('#ntd').value,fromDeptId:$('#ntf').value,toDeptId:$('#ntp').value,assigneeId:$('#nta').value||null,due:$('#ntu').value||null,priority:$('#ntg').checked?'gap':'thuong',loai:$('#ntl').value,canDuyet:$('#ntk').checked,convId,key});taskSel=t.id;toast('Đã giao việc cho '+dn(t.toDeptId))})}
 function openTask(id){
  const t=tasks.find(x=>x.id===id);if(!t||!$('#td'))return;taskSel=id;
  const handler=owner()||S.departments.find(d=>d.id===t.toDeptId)?.mine||t.assigneeId===S.me?.id, giver=owner()||S.departments.find(d=>d.id===t.fromDeptId)?.mine;
  $('#td').innerHTML=`<div class="card"><div class="row"><h3 style="margin:0">${esc(t.title)}</h3>${t.priority==='gap'?'<span class="tag">gấp</span>':''}<span class="mut">${esc(dn(t.fromDeptId))} → ${esc(dn(t.toDeptId))} · ${esc(t.createdBy)} tạo ${ago(t.createdAt)} trước</span><button style="margin-left:auto" onclick="taskSel=null;$('#td').innerHTML=''">Đóng</button></div>
   ${t.detail?`<p style="white-space:pre-wrap">${esc(t.detail)}</p>`:''}${t.convId?`<p><button onclick="tab='inbox';sel='${esc(t.convId)}';lastKey='';load(true)">Mở hội thoại khách</button></p>`:''}
-  <div class="row">${handler?`<select style="width:auto" onchange="taskPatch('${t.id}',{status:this.value})">${Object.entries(S.taskStatus).filter(([k])=>k!=='huy').map(([k,l])=>`<option value="${k}" ${t.status===k?'selected':''}>${l}</option>`).join('')}</select>
+  <div class="row">${handler?`<select style="width:auto" onchange="taskPatch('${t.id}',{status:this.value})">${Object.entries(S.taskStatus).filter(([k])=>k!=='huy'&&(canDuyet(t)?(k!=='xong'||t.status==='xong'):k!=='cho-duyet')).map(([k,l])=>`<option value="${k}" ${t.status===k?'selected':''}>${l}</option>`).join('')}</select>
    <select style="width:auto" onchange="taskPatch('${t.id}',{assigneeId:this.value})"><option value="">Chưa giao người</option>${S.users.filter(u=>(u.deptIds||[]).includes(t.toDeptId)).map(u=>`<option value="${u.id}" ${t.assigneeId===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select>`:`<span class="tag s">${esc(S.taskStatus[t.status])}</span>`}
    <input type="date" style="width:auto" value="${t.due||''}" onchange="taskPatch('${t.id}',{due:this.value})">${giver&&!['xong','huy'].includes(t.status)?`<button class="d" onclick="if(confirm('Huỷ việc này?'))taskPatch('${t.id}',{status:'huy'})">Huỷ việc</button>`:''}</div>
+  ${canDuyet(t)?`<div class="card" style="margin-top:12px;padding:12px"><div class="row"><b>${t.loai==='bao-gia'?'Báo giá cần giám đốc duyệt':'Việc cần giám đốc duyệt'}</b><span class="tag s">${esc(S.taskStatus[t.status])}</span>
+   ${t.loai==='bao-gia'?`<span>Giá chốt: <b class="${t.giaChot?'ok':'warn'}">${t.giaChot?vnd(t.giaChot):'chưa có'}</b></span>`:''}</div>
+   <p class="mut" style="margin:6px 0">Phòng nhận làm xong bấm Gửi duyệt. Chỉ giám đốc duyệt hoặc trả lại${t.loai==='bao-gia'?'; báo giá phải có giá chốt mới duyệt được':''}.</p>
+   <div class="row">${handler&&['moi','dang-lam','cho'].includes(t.status)?`<button class="p" onclick="taskPatch('${t.id}',{status:'cho-duyet'})">Gửi duyệt</button>`:''}
+   ${owner()&&t.loai==='bao-gia'&&t.status!=='xong'?`<input id="gc-${t.id}" placeholder="Giá chốt (đồng)" style="width:200px" value="${t.giaChot||''}"><button onclick="act(()=>api('POST','/api/tasks/${t.id}/gia-chot',{giaChot:$('#gc-${t.id}').value}))">Lưu giá chốt</button>`:''}
+   ${owner()&&t.status==='cho-duyet'?`<button class="p" onclick="act(()=>api('POST','/api/tasks/${t.id}/duyet'))">Duyệt</button><button class="d" onclick="const l=prompt('Lý do trả lại?');if(l)act(()=>api('POST','/api/tasks/${t.id}/tra-lai',{lyDo:l}))">Trả lại</button>`:''}</div></div>`:''}
   <h3 style="margin-top:12px">Hỏi đáp</h3>${t.qa.map((q,i)=>`<div style="margin:6px 0"><b>❓ ${esc(q.q)}</b> <span class="mut">${esc(q.qBy)}</span><br>${q.a?`↳ ${esc(q.a)} <span class="mut">${esc(q.aBy)}</span>`:`<div class="row"><input id="qa${i}" placeholder="Trả lời…" style="flex:1"><button onclick="taskAns('${t.id}',${i})">Trả lời</button></div>`}</div>`).join('')||'<p class="mut">Chưa có câu hỏi.</p>'}
   <div class="row"><input id="tq" placeholder="Hỏi lại phòng kia (việc chuyển sang Chờ trả lời)" style="flex:1"><button onclick="act(async()=>{await api('POST','/api/tasks/${t.id}/ask',{q:$('#tq').value})})">Hỏi</button></div>
   <div class="row"><input id="tn" placeholder="Ghi chú tiến độ" style="flex:1"><button onclick="taskPatch('${t.id}',{note:$('#tn').value})">Ghi</button></div>
@@ -226,7 +235,7 @@ const taskAns=(id,i)=>act(()=>api('POST',`/api/tasks/${id}/answer`,{i,a:$('#qa'+
 
 /* ---------- Phòng ban ---------- */
 function giaoMau(id,i){const d=S.departments.find(x=>x.id===id),t=d.tasks[i];
- act(async()=>{await api('POST','/api/tasks',{title:t.viec,detail:'Hạn gợi ý: '+t.han+'\nĐầu ra: '+t.daura,toDeptId:id,key:'mau-'+id+'-'+i+'-'+new Date().toISOString().slice(0,10)});toast('Đã đưa lên bảng việc: '+t.viec)})}
+ act(async()=>{await api('POST','/api/tasks',{title:t.viec,detail:'Hạn gợi ý: '+t.han+'\nĐầu ra: '+t.daura,toDeptId:id,loai:t.loai,canDuyet:t.canDuyet,key:'mau-'+id+'-'+i+'-'+new Date().toISOString().slice(0,10)});toast('Đã đưa lên bảng việc: '+t.viec)})}
 async function moSoTay(id,f){const el=$('#st-'+id);try{const r=await api('GET','/api/handbook?f='+encodeURIComponent(f));el.textContent=r.text;el.style.display='block'}catch(e){toast(e.message)}}
 function deptView(){
  const pack=S.packs[S.company.pack]||S.packs.chung;const free=S.templates.filter(t=>!S.departments.some(d=>d.key===t.key));

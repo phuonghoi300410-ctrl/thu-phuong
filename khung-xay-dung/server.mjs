@@ -164,7 +164,10 @@ function run(bot) {
 function stop(id) { channels.get(id)?.stop(); channels.delete(id); status.set(id, { running: false }); }
 
 // ---- Bảng việc giữa các phòng (ý tưởng từ task_store của Javis OS: trạng thái, lịch sử, hỏi đáp lưu riêng, chống tạo trùng) ----
-const TASK_STATUS = { moi: 'Mới', 'dang-lam': 'Đang làm', cho: 'Chờ trả lời', xong: 'Xong', huy: 'Huỷ' };
+const TASK_STATUS = { moi: 'Mới', 'dang-lam': 'Đang làm', cho: 'Chờ trả lời', 'cho-duyet': 'Chờ duyệt', xong: 'Xong', huy: 'Huỷ' };
+// Việc cần duyệt (canDuyet) hoặc báo giá (loai 'bao-gia'): phòng nhận chỉ Gửi duyệt; chỉ Chủ (giám đốc) Duyệt / Trả lại;
+// báo giá phải có giá chốt (chỉ Chủ điền) mới duyệt được. Luật bộ não xây dựng: bot, phòng soạn nháp; giám đốc chốt giá.
+const needsApproval = (t) => !!(t.canDuyet || t.loai === 'bao-gia');
 const taskOverdue = (t) => !!(t.due && !['xong', 'huy'].includes(t.status) && t.due < vnNow().day);
 const taskEvent = (t, user, type, msg) => { t.events.push({ at: Date.now(), by: user.name || user.username, type, msg }); t.updatedAt = Date.now(); if (t.events.length > 100) t.events.splice(0, t.events.length - 100); };
 const taskView = (t) => ({ ...t, overdue: taskOverdue(t), openQuestion: t.qa.some((q) => !q.a) });
@@ -197,6 +200,8 @@ function morningText() {
   if (late.length) { lines.push('Việc trễ hạn:'); for (const t of late) lines.push(`- ${t.title} (${deptName(t.fromDeptId)} → ${deptName(t.toDeptId)}, hạn ${t.due.split('-').reverse().join('/')})`); }
   const asks = db.tasks.filter((t) => !['xong', 'huy'].includes(t.status) && t.qa.some((q) => !q.a)).length;
   if (asks) lines.push(`Việc đang chờ trả lời câu hỏi: ${asks}`);
+  const waitOk = db.tasks.filter((t) => t.status === 'cho-duyet');
+  if (waitOk.length) { lines.push(`Chờ giám đốc duyệt: ${waitOk.length}`); for (const t of waitOk.slice(0, 5)) lines.push(`- ${t.title}${t.loai === 'bao-gia' ? (t.giaChot ? '' : ' (chưa có giá chốt)') : ''}`); }
   if (!w && !late.length && !urgent.length) lines.push('Không có việc tồn. 👍');
   return lines.join('\n');
 }
@@ -336,7 +341,7 @@ const routes = {
 
   // ---- Bảng việc giữa các phòng ----
   'GET /api/tasks': (_, __, ctx) => db.tasks.filter((t) => canSeeTask(ctx.user, t)).sort((a, b) => b.updatedAt - a.updatedAt).map(taskView),
-  'POST /api/tasks': ({ title, detail, fromDeptId, toDeptId, assigneeId, due, priority, convId: cid, key }, _, ctx) => {
+  'POST /api/tasks': ({ title, detail, fromDeptId, toDeptId, assigneeId, due, priority, convId: cid, key, loai, canDuyet }, _, ctx) => {
     if (!title?.trim()) throw httpErr(400, 'Chưa nhập tên việc');
     need(db.departments, toDeptId);
     fromDeptId ||= (ctx.user.deptIds || [])[0] || toDeptId; need(db.departments, fromDeptId);
@@ -347,6 +352,7 @@ const routes = {
     if (cid) convFor(ctx, cid);
     const t = { id: uid(), key: key || null, title: title.trim().slice(0, 160), detail: String(detail || '').slice(0, 4000), fromDeptId, toDeptId,
       assigneeId: assigneeId || null, status: 'moi', priority: priority === 'gap' ? 'gap' : 'thuong', due: due || null, convId: cid || null,
+      loai: loai === 'bao-gia' ? 'bao-gia' : 'viec', canDuyet: !!canDuyet || loai === 'bao-gia', giaChot: null,
       createdBy: ctx.user.name || ctx.user.username, createdAt: Date.now(), updatedAt: Date.now(), events: [], qa: [] };
     taskEvent(t, ctx.user, 'tao', `Giao cho ${deptName(toDeptId)}`);
     db.tasks.push(t); log(ctx, 'task_add', t.id, t.title); save(); return taskView(t);
@@ -358,6 +364,9 @@ const routes = {
       if (!TASK_STATUS[st]) throw httpErr(400, 'Trạng thái không hợp lệ');
       if (st === 'huy' && !(auth.isOwner(ctx.user) || auth.inDept(ctx.user, t.fromDeptId))) throw httpErr(403, 'Chỉ phòng giao việc được huỷ');
       if (st !== 'huy' && !handler) throw httpErr(403, 'Chỉ phòng nhận việc được đổi trạng thái');
+      if (st === 'xong' && needsApproval(t) && t.status !== 'xong') throw httpErr(403, 'Việc này cần giám đốc duyệt: bấm Gửi duyệt');
+      if (st === 'cho-duyet' && !needsApproval(t)) throw httpErr(400, 'Việc này không cần duyệt');
+      if (t.status === 'cho-duyet' && st !== 'huy' && !auth.isOwner(ctx.user)) throw httpErr(403, 'Việc đang chờ giám đốc duyệt');
       taskEvent(t, ctx.user, 'trang-thai', `${TASK_STATUS[t.status]} → ${TASK_STATUS[st]}`); t.status = st;
     }
     if (assigneeId !== undefined) { if (!handler) throw httpErr(403, 'Chỉ phòng nhận việc được giao người');
@@ -368,6 +377,28 @@ const routes = {
     if (typeof detail === 'string') t.detail = detail.slice(0, 4000);
     if (typeof note === 'string' && note.trim()) taskEvent(t, ctx.user, 'ghi-chu', note.trim().slice(0, 1000));
     t.updatedAt = Date.now(); log(ctx, 'task_change', t.id, st || 'sửa'); save(); return taskView(t);
+  },
+  'POST /api/tasks/:id/gia-chot': ({ giaChot }, { id }, ctx) => {
+    const t = need(db.tasks, id);
+    if (!auth.isOwner(ctx.user)) throw httpErr(403, 'Chỉ Giám đốc điền giá chốt');
+    if (t.loai !== 'bao-gia') throw httpErr(400, 'Việc này không phải báo giá');
+    const v = String(giaChot ?? '').replace(/[^\d]/g, '');
+    t.giaChot = v ? Number(v) : null; taskEvent(t, ctx.user, 'gia-chot', t.giaChot ? `Giá chốt: ${t.giaChot.toLocaleString('vi-VN')}đ` : 'Bỏ giá chốt');
+    log(ctx, 'task_price', t.id, String(t.giaChot)); save(); return taskView(t);
+  },
+  'POST /api/tasks/:id/duyet': (_, { id }, ctx) => {
+    const t = need(db.tasks, id);
+    if (!auth.isOwner(ctx.user)) throw httpErr(403, 'Chỉ Giám đốc được duyệt');
+    if (t.status !== 'cho-duyet') throw httpErr(400, 'Việc chưa được gửi duyệt');
+    if (t.loai === 'bao-gia' && !t.giaChot) throw httpErr(400, 'Báo giá chưa có giá chốt: Giám đốc điền giá chốt trước khi duyệt');
+    taskEvent(t, ctx.user, 'duyet', 'Đã duyệt'); t.status = 'xong'; log(ctx, 'task_approve', t.id, t.title); save(); return taskView(t);
+  },
+  'POST /api/tasks/:id/tra-lai': ({ lyDo }, { id }, ctx) => {
+    const t = need(db.tasks, id);
+    if (!auth.isOwner(ctx.user)) throw httpErr(403, 'Chỉ Giám đốc được trả lại');
+    if (t.status !== 'cho-duyet') throw httpErr(400, 'Việc chưa được gửi duyệt');
+    if (!String(lyDo || '').trim()) throw httpErr(400, 'Ghi lý do trả lại');
+    taskEvent(t, ctx.user, 'tra-lai', `Trả lại: ${String(lyDo).trim().slice(0, 500)}`); t.status = 'dang-lam'; log(ctx, 'task_return', t.id, t.title); save(); return taskView(t);
   },
   // Hỏi đáp lưu thành mục riêng (bài học Javis: câu hỏi lẫn trong lý do chặn thì chạy lại sẽ hỏi lại y hệt).
   'POST /api/tasks/:id/ask': ({ q }, { id }, ctx) => {
