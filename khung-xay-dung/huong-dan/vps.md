@@ -50,6 +50,15 @@ ssh -L 4747:localhost:4747 user@IP
 rồi mở `http://localhost:4747`. Không mở cổng 4747 trên tường lửa, không đặt app sau tên miền công khai khi chưa có
 đăng nhập riêng.
 
+## 5b. Xem bằng điện thoại khi tắt máy (đường link https)
+Cần: đã tạo tài khoản chủ (từ ngoài vào, app không cho chạy chế độ mở và không cho tạo chủ).
+1. Thêm `KHUNG_PUBLIC_HOST=.trycloudflare.com` vào `.env`, khởi động lại dịch vụ.
+2. Cài `cloudflared` (gói .deb chính hãng từ github.com/cloudflare/cloudflared, hỏi khách trước khi tải).
+3. Chép `cai-dat/duong-link/khung-link@.service` vào `/etc/systemd/system/`, thay `__USER__`, rồi
+   `sudo systemctl enable --now khung-link@4747`. Máy chỉ ra mạng qua proxy: chạy kèm `cau-noi.mjs` (xem đầu file).
+4. Lấy link: `bash cai-dat/duong-link/xem-link.sh 4747`. Link đổi mỗi lần khởi động lại; muốn link cố định thì dùng
+   tunnel có tên trên tài khoản Cloudflare với tên miền của khách và đặt `KHUNG_PUBLIC_HOST=app.tenmien.vn`.
+
 ## 6. Chăm sóc
 - Xem nhật ký: `journalctl -u khung-xay-dung -n 50` (đổi tên nếu đặt KHUNG_NAME).
 - Khởi động lại: `sudo systemctl restart khung-xay-dung`.

@@ -39,3 +39,13 @@ e) Chị chưa trả lời câu "chép ra `E:\Rose`?": tạm thời **để sau*
 ## 5. Phiên laptop đã làm (29/11/2026)
 - Gói cài (mục 3b) và hướng dẫn VPS (mục 3c): xong. Thử: gói sạch giải nén chạy đạt máy kiểm chặng 1 đến 4 với bot Telegram giả; `cai-vps.sh` chạy thật trên Ubuntu 24.04 (máy box), app tự bật lại sau khi bị tắt ngang; script tự bật Windows thử cài rồi gỡ. Bản thử trên box đã gỡ sạch.
 - Chưa làm: 3a (bot thật, cần chị tạo bot và dán token), 3d (lên Drive, chờ ổn định), AI trên VPS cần `claude setup-token` hoặc khoá API (chưa thử, cần chị đăng nhập).
+
+## 6. Bản 1.2.0 (29 đến 30/11/2026): xem bằng điện thoại
+- Chị muốn tắt laptop vẫn xem được trên điện thoại, chọn chạy trên **box Simular "main"**. Hai bản ở box:
+  `/workspace/khung/trang-ho` (cổng 4747) và `/workspace/khung/minh-an` (4748), dịch vụ `khung-trang-ho`, `khung-minh-an`.
+- `KHUNG_PUBLIC_HOST`: tên miền công khai được nhận. Từ ngoài: bắt buộc đăng nhập, không chế độ mở, không tạo chủ,
+  cookie Secure, chống dò mật khẩu theo IP thật (`cf-connecting-ip`). Thử 12/12 đạt.
+- Link https bằng cloudflared quick tunnel (`cai-dat/duong-link/`). Box chỉ ra mạng qua proxy 3128 nên có thêm
+  `cau-noi.mjs` nối đúng 3 đích cố định của Cloudflare. Link đổi khi box khởi động lại: `xem-link.sh`.
+- Chưa xong: chị tạo tài khoản chủ trên box (localhost) cho cả hai bản; AI trên box chưa đăng nhập Claude; bot thật
+  chưa thử; nâng image box sẽ mất unit systemd trong /etc, phải cài lại.

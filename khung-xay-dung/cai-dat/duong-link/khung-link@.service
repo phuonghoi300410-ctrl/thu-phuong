@@ -1,0 +1,19 @@
+# Đường link https cho điện thoại (Cloudflare quick tunnel, miễn phí, link ĐỔI mỗi lần khởi động lại).
+# Chỉ dùng khi app đã bật đăng nhập và .env có KHUNG_PUBLIC_HOST=.trycloudflare.com. %i là cổng app.
+# Máy ra mạng thẳng: bỏ ba cờ --edge/--quick-service và dòng After/Requires khung-cau-noi.
+# Máy chỉ ra mạng qua proxy (vd box Simular): chạy kèm khung-cau-noi.service (cau-noi.mjs) và thêm
+#   127.0.0.1 api.trycloudflare.com  vào /etc/hosts.
+[Unit]
+Description=Duong link https cho Khung Xay dung cong %i
+After=khung-cau-noi.service
+Requires=khung-cau-noi.service
+
+[Service]
+User=__USER__
+ExecStart=/usr/bin/cloudflared tunnel --no-autoupdate --protocol http2 --edge 127.0.0.1:7844 --edge 127.0.0.1:7845 --quick-service https://api.trycloudflare.com:8443 --metrics 127.0.0.1:0 --url http://127.0.0.1:%i
+Restart=always
+RestartSec=60
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
