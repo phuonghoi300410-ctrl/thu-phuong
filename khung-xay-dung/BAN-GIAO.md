@@ -72,3 +72,24 @@ e) Chị chưa trả lời câu "chép ra `E:\Rose`?": tạm thời **để sau*
   - Thử bot thật.
   - Chạy lại 10 tác vụ của May để đối chiếu chéo.
   - Điền thông tin thật vào chỗ [ĐIỀN] khi có công ty thật.
+
+## 8. Bản 1.4.0 (30/11/2026): giao diện kiểu Phanes, mở như app
+
+- **Giao diện mới.** Nền tối, màu nhấn xanh chanh, theo bảng màu của Phanes: nền #050704, nhấn #c8f542, chữ Plus Jakarta Sans nếu máy có. Thanh điều hướng dọc bên trái có biểu tượng, chia nhóm Vận hành / Công ty / Quản trị; người đang đăng nhập hiện ở chân thanh. Trên màn hình hẹp, thanh trái chuyển thành thanh trên cùng.
+  - CSS và biểu tượng em tự viết, không chép mã hay tệp của Phanes.
+  - Phần chạy bên dưới không đổi.
+- **Mở như app.** Biểu tượng app là cai-dat/khung.ico và public/icon.png.
+  - `cai-dat/mo-app.vbs <cổng> [file dữ liệu] [/nen]`: app chưa chạy thì bật ngầm qua giu-chay.mjs (không có cửa sổ đen, lỗi thì tự bật lại); app đang chạy thì không bật lại. Sau đó mở bằng Edge chế độ --app (cửa sổ riêng, không thanh địa chỉ). `/nen` chỉ bật app, không mở cửa sổ.
+  - `cai-dat/tao-loi-tat.ps1 -Ten ... -Cong ... [-DuLieu ...] [-TuBat] [-Go]` tạo biểu tượng trên màn hình nền. Thêm -TuBat thì app tự bật ngầm khi mở máy.
+  - Tên lối tắt có dấu tiếng Việt: kịch bản lưu tên tạm rồi mới đổi tên.
+- **Chỗ chạy thật đã chuyển sang Tòa nhà:** `E:\TOA-NHA\02-CAC-CONG-TY\khung-xay-dung`.
+  - Trang Hồ: cổng 4747, data/khung.json.
+  - Minh An (mẫu): cổng 4748, data/mau/mau-minh-an.json.
+  - Trên màn hình nền có hai biểu tượng: "Khung Xây dựng - Trang Hồ" và "Khung Xây dựng - Minh An (mẫu)".
+  - Mã nguồn có git vẫn ở thư mục tạm rose-src. Mỗi bản mới chép phần mã sang Tòa nhà, không chép dữ liệu.
+- **Đã kiểm:**
+  - Ba bài thử 37/37, 12/12, 17/17.
+  - Tắt ngang app thì sau khoảng 5 giây app tự bật lại.
+  - Bấm biểu tượng thì mở được cửa sổ "Khung Xây dựng".
+  - Dữ liệu ở Tòa nhà trùng khớp với bản tạm trước khi chuyển.
+- **Chưa làm:** tự bật khi mở máy (chờ chị đồng ý); thử bot thật.
