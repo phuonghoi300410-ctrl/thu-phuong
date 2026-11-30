@@ -84,8 +84,8 @@ e) Chị chưa trả lời câu "chép ra `E:\Rose`?": tạm thời **để sau*
   - Tên lối tắt có dấu tiếng Việt: kịch bản lưu tên tạm rồi mới đổi tên.
 - **Chỗ chạy thật đã chuyển sang Tòa nhà:** `E:\TOA-NHA\02-CAC-CONG-TY\khung-xay-dung`.
   - Trang Hồ: cổng 4747, data/khung.json.
-  - Minh An (mẫu): cổng 4748, data/mau/mau-minh-an.json.
-  - Trên màn hình nền có hai biểu tượng: "Khung Xây dựng - Trang Hồ" và "Khung Xây dựng - Minh An (mẫu)".
+  - Minh Phát (chạy thử, dữ liệu giả): cổng 4749, data/thu/minh-phat.json.
+  - Trên màn hình nền có hai biểu tượng: "Khung Xây dựng - Trang Hồ" và "Khung Xây dựng - Minh Phát (chạy thử)".
   - Mã nguồn có git vẫn ở thư mục tạm rose-src. Mỗi bản mới chép phần mã sang Tòa nhà, không chép dữ liệu.
 - **Đã kiểm:**
   - Ba bài thử 37/37, 12/12, 17/17.
@@ -134,3 +134,10 @@ e) Chị chưa trả lời câu "chép ra `E:\Rose`?": tạm thời **để sau*
 - **Đã sửa.** Tên bản sao lưu đặt theo tên file dữ liệu, ghi qua file tạm rồi đổi tên, đọc lại JSON để kiểm.
 - **Đã kiểm.** Hai bản chạy chung một thư mục ra hai file riêng, cả hai đọc được. Bốn bài thử: 37/37, 12/12, 17/17, 15/15.
 - **Hướng dẫn khôi phục:** `huong-dan/khoi-phuc.md`.
+
+## 12. Bỏ bản mẫu Minh An (30/11/2026)
+
+- Theo lời chị: bỏ bản mẫu Minh An (cổng 4748). Từ nay chỉ còn hai bản trên laptop: Trang Hồ (4747, thật) và Minh Phát (4749, dữ liệu giả để chạy thử).
+- Đã tắt app và bộ giữ chạy của bản mẫu, gỡ biểu tượng và lối tự bật. Dữ liệu `data\mau\` cùng bản sao lưu dính Minh An được chuyển vào Thùng rác của Windows, chưa xoá hẳn.
+- Các dòng nhắc Minh An ở mục 6 đến mục 11 là lịch sử, giữ nguyên.
+- Từ nay Claude tự viết toàn bộ nội dung (sổ tay phòng, mô tả công việc, câu hỏi thường gặp, dữ liệu giả), không giao Muse nữa, để giọng và số liệu thống nhất.

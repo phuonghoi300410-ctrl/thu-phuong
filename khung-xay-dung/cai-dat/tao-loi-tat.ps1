@@ -1,7 +1,7 @@
 ﻿# Tạo biểu tượng "Khung Xây dựng" trên màn hình nền (mở như app, kiểu Phanes) và, nếu thêm -TuBat, tự bật ngầm khi mở máy.
 # Ví dụ:
 #   powershell -ExecutionPolicy Bypass -File cai-dat\tao-loi-tat.ps1 -Ten "Khung Xây dựng" -Cong 4747
-#   powershell -ExecutionPolicy Bypass -File cai-dat\tao-loi-tat.ps1 -Ten "Khung - Minh An (mẫu)" -Cong 4748 -DuLieu data\mau\mau-minh-an.json
+#   powershell -ExecutionPolicy Bypass -File cai-dat\tao-loi-tat.ps1 -Ten "Khung - Công ty B" -Cong 4748 -DuLieu data\cong-ty-b\khung.json
 #   thêm -TuBat để app tự chạy ngầm khi đăng nhập Windows; -Go để gỡ cả hai lối tắt của tên đó.
 param([string]$Ten = 'Khung Xây dựng', [int]$Cong = 4747, [string]$DuLieu = '', [switch]$TuBat, [switch]$Go)
 $ErrorActionPreference = 'Stop'
