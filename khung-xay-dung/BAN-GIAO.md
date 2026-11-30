@@ -92,4 +92,5 @@ e) Chị chưa trả lời câu "chép ra `E:\Rose`?": tạm thời **để sau*
   - Tắt ngang app thì sau khoảng 5 giây app tự bật lại.
   - Bấm biểu tượng thì mở được cửa sổ "Khung Xây dựng".
   - Dữ liệu ở Tòa nhà trùng khớp với bản tạm trước khi chuyển.
-- **Chưa làm:** tự bật khi mở máy (chờ chị đồng ý); thử bot thật.
+- **Tự bật khi mở máy:** đã cài 30/11 theo lời chị, mỗi bản một lối trong thư mục Startup (chạy ngầm, không mở cửa sổ). Đã thử: tắt hẳn hai bản rồi chạy hai lối tự bật, cả hai đều lên lại. Muốn gỡ thì chạy tao-loi-tat.ps1 với -Go.
+- **Chưa làm:** thử bot thật.
