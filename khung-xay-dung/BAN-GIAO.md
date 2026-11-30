@@ -49,3 +49,26 @@ e) Chị chưa trả lời câu "chép ra `E:\Rose`?": tạm thời **để sau*
   `cau-noi.mjs` nối đúng 3 đích cố định của Cloudflare. Link đổi khi box khởi động lại: `xem-link.sh`.
 - Chưa xong: chị tạo tài khoản chủ trên box (localhost) cho cả hai bản; AI trên box chưa đăng nhập Claude; bot thật
   chưa thử; nâng image box sẽ mất unit systemd trong /etc, phải cài lại.
+
+## 7. Bản 1.3.0 (30/11/2026): ghép bộ "Hệ điều hành công ty xây dựng" của Muse
+
+- Nguồn: chị gửi file `he-dieu-hanh-cong-ty-xay-dung.zip`, do May dựng ở Muse theo khung brain của Javis OS. Bộ này đã chạy thử dạng A trên dữ liệu giả định, đạt 10/10.
+- App có thêm bộ phòng ban thứ ba, mã `xay-dung-thau`, tên "Xây dựng thi công & đấu thầu (7 phòng)". Bộ gồm Tổng điều phối và 6 phòng: Kinh doanh & Đấu thầu, Kỹ thuật & Dự toán, Thi công & QLDA, Vật tư & Thiết bị, Tài chính & Kế toán, Hành chính & Nhân sự.
+- Mỗi phòng có:
+  - Mục đích, việc chính, việc không giữ, chức vụ mẫu, từ khoá chuyển tin, câu chào.
+  - 4 việc mẫu kèm hạn và đầu ra. Bấm "Giao việc này" là việc lên bảng việc. Bấm hai lần trong cùng một ngày vẫn chỉ ra một việc.
+  - Sổ tay nội bộ.
+- Có bảng "ai giữ việc gì" gồm 10 điểm. Phòng Thi công nhận báo khẩn.
+- Bộ "Xây dựng dân dụng" 10 phòng cũ giữ nguyên. Công ty đã tạo trước đây (Trang Hồ, Minh An) không bị đổi.
+- Sổ tay (vai từng phòng, 9 quy trình, 6 kỹ năng, việc lặp) nằm ở `bo-mau/xay-dung-thau/`. App đọc qua `GET /api/handbook?f=`, chỉ đọc file .md trong thư mục của đúng bộ công ty đang dùng, và phải đăng nhập.
+- Sổ tay KHÔNG nằm trong tài liệu bot trả lời khách.
+- Không ghép dữ liệu giả định (công ty Minh Phát, số tiền thử) và không ghép kết quả chạy thử. Hai phần đó vẫn nằm trong file zip gốc.
+- Đã kiểm:
+  - Bài thử bộ mới đạt 17/17, gồm cả việc chặn đọc file ngoài sổ tay.
+  - Bài thử mở ra ngoài đạt 12/12.
+  - Bài thử trọn bộ cũ (bot Telegram giả) đạt 37/37.
+  - Bấm thử giao diện trên một bản trống.
+- Chưa làm:
+  - Thử bot thật.
+  - Chạy lại 10 tác vụ của May để đối chiếu chéo.
+  - Điền thông tin thật vào chỗ [ĐIỀN] khi có công ty thật.

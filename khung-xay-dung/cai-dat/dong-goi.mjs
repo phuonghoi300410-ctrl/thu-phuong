@@ -9,9 +9,9 @@ import { fileURLToPath } from 'node:url';
 const APP = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ver = JSON.parse(fs.readFileSync(path.join(APP, 'package.json'), 'utf8')).version;
 const name = `khung-xay-dung-${ver}`, DIST = path.join(APP, 'dist'), OUT = path.join(DIST, name);
-const ALLOW = ['server.mjs', 'package.json', 'lib', 'public', 'cai-dat', 'huong-dan', 'tai-lieu/README.md',
+const ALLOW = ['server.mjs', 'package.json', 'lib', 'public', 'bo-mau', 'cai-dat', 'huong-dan', 'tai-lieu/README.md',
   'CLAUDE.md', 'BAT-DAU-TAI-DAY.md', 'SKILL.md', 'NOTICE.md', '.env.mau', '.gitignore', '.gitattributes'];
-const DENY = [/(^|\/)data\//, /(^|\/)\.env$/, /tien-do\.json$/, /chay-an\.vbs$/, /(^|\/)agents\//, /\.tmp$/];
+const DENY = [/(^|\/)data\//, /(^|\/)\.env$/, /tien-do\.json$/, /chay-an\.vbs$/, /^agents\//, /\.tmp$/]; // agents/ ở gốc là hồ sơ xuất riêng; bo-mau/*/agents là sổ tay, được đóng gói
 // Dấu hiệu khoá bị lọt: token Telegram, khoá Anthropic, token Claude.
 const SECRET = [/\b\d{6,12}:[A-Za-z0-9_-]{30,}\b/, /sk-ant-[A-Za-z0-9_-]{20,}/, /CLAUDE_CODE_OAUTH_TOKEN=[A-Za-z0-9_-]{20,}/];
 const CRLF = /\r\n/g;

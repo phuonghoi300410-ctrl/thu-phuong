@@ -19,6 +19,7 @@ import * as audit from './lib/audit.mjs';
 const PORT = Number(process.env.PORT || 4747);
 const HOST = '127.0.0.1'; // chỉ máy này truy cập được (VPS: mở bằng đường hầm SSH) — token bot nằm ở đây
 const PUB = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
+const HANDBOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), 'bo-mau');
 let db;
 try { db = load(); } catch (e) { console.error('\n' + e.message + '\n'); process.exit(2); }
 db.conversations ||= []; db.settings ||= { paused: false }; db.users ||= []; db.tasks ||= []; db.auth ||= {}; db.meta ||= {};
@@ -27,7 +28,8 @@ db.settings.urgentWords ||= DEFAULT_URGENT_WORDS;
 for (const d of db.departments) { // dữ liệu cũ: bổ sung trường mới theo đúng bộ ngành của công ty, không đè trường đã có
   const t = (INDUSTRY_PACKS[db.company?.pack] || INDUSTRY_PACKS.chung).departments.find((x) => x.key === d.key);
   if (t) { d.routeWords ??= t.routeWords; d.slaMinutes ??= t.slaMinutes; d.notOwns ??= t.notOwns; d.roles ??= t.roles;
-    d.routeWordsBefore ??= t.routeWordsBefore; d.routeWordsAfter ??= t.routeWordsAfter; d.urgent ??= t.urgent; } }
+    d.routeWordsBefore ??= t.routeWordsBefore; d.routeWordsAfter ??= t.routeWordsAfter; d.urgent ??= t.urgent;
+    d.tasks ??= t.tasks; d.handbook ??= t.handbook; } }
 const DEFAULT_HOURS = { enabled: false, start: '08:00', end: '17:30', days: [1, 2, 3, 4, 5, 6],
   afterHoursMessage: 'Dạ, hiện {{company}} đang ngoài giờ làm việc. Em đã ghi nhận tin nhắn của bạn và sẽ phản hồi ngay khi vào giờ làm việc ạ.' };
 const channels = new Map(); // botId -> kênh đang chạy { stop, send, typing }
@@ -385,6 +387,13 @@ const routes = {
   },
 
   // ---- Báo cáo, nhật ký ----
+  // Sổ tay nội bộ của bộ mẫu (bo-mau/<bộ>/...). Chỉ đọc file .md nằm trong bo-mau, không cho đi ra ngoài thư mục.
+  'GET /api/handbook': (_, __, ctx) => {
+    const f = String(ctx.query.get('f') || ''), pack = db.company?.pack || '';
+    const full = path.resolve(HANDBOOK, pack, f);
+    if (!/^[a-z0-9-]+$/.test(pack) || !f.endsWith('.md') || !full.startsWith(path.resolve(HANDBOOK, pack) + path.sep)) throw httpErr(400, 'Tên file sổ tay không hợp lệ');
+    try { return { file: f, text: fs.readFileSync(full, 'utf8') }; } catch { throw httpErr(404, 'Chưa có file sổ tay này'); }
+  },
   'GET /api/report': (_, __, ctx) => reportFor(ctx.user),
   'GET /api/report/morning': (_, __, ctx) => { ownerOnly(ctx); return { text: morningText() }; },
   'GET /api/audit': (_, __, ctx) => { ownerOnly(ctx); const q = ctx.query; return audit.recent(Number(q.get('limit')) || 200, { event: q.get('event') || undefined, user: q.get('user') || undefined }); },

@@ -169,6 +169,9 @@ const taskPatch=(id,b)=>act(()=>api('PATCH','/api/tasks/'+id,b));
 const taskAns=(id,i)=>act(()=>api('POST',`/api/tasks/${id}/answer`,{i,a:$('#qa'+i).value}));
 
 /* ---------- Phòng ban ---------- */
+function giaoMau(id,i){const d=S.departments.find(x=>x.id===id),t=d.tasks[i];
+ act(async()=>{await api('POST','/api/tasks',{title:t.viec,detail:'Hạn gợi ý: '+t.han+'\nĐầu ra: '+t.daura,toDeptId:id,key:'mau-'+id+'-'+i+'-'+new Date().toISOString().slice(0,10)});toast('Đã đưa lên bảng việc: '+t.viec)})}
+async function moSoTay(id,f){const el=$('#st-'+id);try{const r=await api('GET','/api/handbook?f='+encodeURIComponent(f));el.textContent=r.text;el.style.display='block'}catch(e){toast(e.message)}}
 function deptView(){
  const pack=S.packs[S.company.pack]||S.packs.chung;const free=S.templates.filter(t=>!S.departments.some(d=>d.key===t.key));
  const byKey=k=>S.departments.find(d=>d.key===k);
@@ -181,6 +184,10 @@ function deptView(){
   ${d.functions?.length?`<ul>${d.functions.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:''}
   ${d.notOwns?.length?`<div class="mut">Không giữ: ${d.notOwns.map(esc).join('; ')}</div>`:''}
   ${d.roles?.length?`<div class="mut">Chức vụ mẫu: ${d.roles.map(r=>esc(r.title)+(r.count>1?' ×'+r.count:'')).join(', ')}</div>`:''}
+  ${d.tasks?.length?`<details><summary>Việc mẫu của phòng (${d.tasks.length})</summary><p class="mut">Bấm để đưa lên bảng việc, rồi sửa chỗ [ĐIỀN] cho đúng công trình và ngày.</p>
+   ${d.tasks.map((t,i)=>`<div class="row" style="align-items:flex-start;margin:4px 0"><span style="flex:1">${esc(t.viec)}<br><span class="mut">Hạn: ${esc(t.han)} · Đầu ra: ${esc(t.daura)}</span></span><button onclick="giaoMau('${d.id}',${i})">Giao việc này</button></div>`).join('')}</details>`:''}
+  ${d.handbook?.length?`<details><summary>Sổ tay nội bộ (không đưa cho bot)</summary><div class="row">${d.handbook.map(f=>`<button onclick="moSoTay('${d.id}','${esc(f)}')">${esc(f.replace(/\/SKILL\.md$/,'').replace(/\.md$/,''))}</button>`).join('')}</div>
+   <pre id="st-${d.id}" style="white-space:pre-wrap;max-height:360px;overflow:auto;display:none"></pre></details>`:''}
   <div class="mut">Người trong phòng: ${people.map(u=>esc(u.name)+(u.title?' ('+esc(u.title)+')':'')).join(', ')||'chưa có'}</div>
   <details><summary>Câu hỏi thường gặp (bot tự trả lời)</summary><p class="mut">Mỗi dòng: <code>từ khoá 1, từ khoá 2 => câu trả lời</code>. Khớp cả có dấu và không dấu.</p>
    <textarea rows="5" id="fq-${d.id}" ${ro?'disabled':''}>${esc(d.faqText)}</textarea></details>
