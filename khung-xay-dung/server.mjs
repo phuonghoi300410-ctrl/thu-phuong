@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEPARTMENT_TEMPLATES, DEFAULT_HANDOFF } from './lib/departments.mjs';
-import { INDUSTRY_PACKS, findTemplate, DEFAULT_URGENT_WORDS } from './lib/packs.mjs';
+import { INDUSTRY_PACKS, findTemplate, DEFAULT_URGENT_WORDS, FLOWS } from './lib/packs.mjs';
 import { load, save, uid, dailyBackup } from './lib/store.mjs';
 import * as conn from './lib/connectors.mjs';
 import { exportProfiles } from './lib/agents.mjs';
@@ -283,7 +283,7 @@ const routes = {
       bots: owner ? db.bots.map(pub) : [],
       conversations: db.conversations.filter((c) => auth.inDept(u, c.departmentId)).sort((a, b) => b.lastAt - a.lastAt).slice(0, 300).map(sumConv),
       users: owner ? db.users.map(auth.publicUser) : db.users.filter((x) => !x.disabled).map((x) => ({ id: x.id, name: x.name, title: x.title, deptIds: x.deptIds })),
-      packs: Object.fromEntries(Object.entries(INDUSTRY_PACKS).map(([k, p]) => [k, { name: p.name, notes: p.notes, raci: p.raci, departments: p.departments }])),
+      packs: Object.fromEntries(Object.entries(INDUSTRY_PACKS).map(([k, p]) => [k, { name: p.name, notes: p.notes, raci: p.raci, departments: p.departments }])), flows: FLOWS,
       templates: (INDUSTRY_PACKS[db.company?.pack] || INDUSTRY_PACKS.chung).departments, roles: auth.ROLES, taskStatus: TASK_STATUS, ai: engineInfo() };
   },
   // Thử hỏi AI của một phòng ngay trong app, không gửi gì ra Zalo/Telegram.

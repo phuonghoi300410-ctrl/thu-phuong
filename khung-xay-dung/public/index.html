@@ -63,6 +63,22 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;p
 @media(max-width:820px){.rail{position:sticky;top:0;inset:auto;width:auto;flex-direction:row;align-items:center;padding:8px;gap:8px;overflow-x:auto}
  .brand{border:0;margin:0;padding:0 6px}.brand div:last-child{display:none}nav{flex-direction:row}nav .grp{display:none}nav button{white-space:nowrap;padding:8px 10px}
  .who{display:none}.shell{margin-left:0}main{padding:14px 12px 60px}.inbox{grid-template-columns:1fr}#toast{left:50%}}
+.mapwrap{display:grid;grid-template-columns:1fr 320px;gap:14px;align-items:start}@media(max-width:1100px){.mapwrap{grid-template-columns:1fr}}
+.mapcard{overflow-x:auto;padding:10px}
+.fe{fill:none;stroke:#2c3a1d;stroke-width:1.6;stroke-dasharray:4 5;transition:opacity .2s}.fe.auto{stroke:#1f2915}
+.fe.late{stroke:#ffb347;stroke-dasharray:none;stroke-width:2}.fe.stk,.fe.gap{stroke:#ff6b6b}.fe.stk{stroke-dasharray:none;stroke-width:2.2}
+.fe.in{stroke:var(--brand);stroke-dasharray:none;stroke-width:2.2;opacity:.75}
+.fe.run{stroke:var(--brand);stroke-width:2.6;stroke-dasharray:7 6;animation:chay .9s linear infinite;filter:drop-shadow(0 0 4px rgba(200,245,66,.55))}
+.fe.run.late{stroke:#ffb347;filter:drop-shadow(0 0 4px rgba(255,179,71,.5))}.fe.run.stk,.fe.run.gap{stroke:#ff6b6b;filter:drop-shadow(0 0 4px rgba(255,107,107,.5))}
+.fe.dim{opacity:.18}@keyframes chay{to{stroke-dashoffset:-26}}
+.fl{font-size:10.5px;fill:#7d8a6c;font-family:ui-monospace,Consolas,monospace;paint-order:stroke;stroke:#050704;stroke-width:3px}.fl.on{fill:var(--brand)}.fl.late{fill:#ffb347}.fl.stk,.fl.gap{fill:#ff6b6b}
+.fn{cursor:pointer}.fn rect{fill:#0d1209;stroke:#2c3a1d;stroke-width:1.3;transition:stroke .15s}.fn:hover rect{stroke:#5d7a33}
+.fn .t1{fill:var(--ink);font-size:12.5px;font-weight:700}.fn .t2{fill:var(--mut);font-size:10.5px;font-family:ui-monospace,Consolas,monospace}.fn .t2.bad{fill:#ffb347}
+.fn.virt rect{stroke-dasharray:4 3}.fn.sel rect{stroke:var(--brand);stroke-width:2.4;filter:drop-shadow(0 0 8px rgba(200,245,66,.5))}.fn.sel .t1{fill:var(--brand)}
+.fn.dim{opacity:.35}
+.legend{display:flex;flex-wrap:wrap;gap:16px;padding:10px 6px 2px;font-size:12.5px;color:var(--ink2)}.legend span{display:flex;align-items:center;gap:7px}
+.lg{display:inline-block;width:30px;height:0;border-top:3px solid}.lg.on{border-color:var(--brand)}.lg.run{border-top-style:dashed;border-color:var(--brand)}.lg.late{border-color:#ffb347}.lg.stk{border-color:#ff6b6b}.lg.off{border-color:#2c3a1d}
+ol.steps{padding-left:20px;margin:8px 0}ol.steps li{margin:6px 0;font-size:13px}ol.steps li::marker{color:var(--brand);font-weight:700}ol.steps li.late::marker{color:#ffb347}ol.steps li.stk::marker,ol.steps li.gap::marker{color:#ff6b6b}
 </style></head><body>
 <aside class="rail"><div class="brand"><div class="logo">K</div><div><h1>Khung <i>Xây dựng</i></h1><span id="co"></span></div></div>
 <nav id="nav"></nav><div class="who" id="me"></div></aside>
@@ -73,6 +89,7 @@ const SV=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const ICO={inbox:SV('<path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/>'),tasks:SV('<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>'),
  depts:SV('<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/><path d="M4 21h16"/>'),bots:SV('<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/>'),
  report:SV('<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>'),users:SV('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>'),
+ map:SV('<rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3h14v3"/>'),
  settings:SV('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>')};
 const GRP={inbox:'Vận hành',depts:'Công ty',users:'Quản trị'};
 const enc=encodeURIComponent;let S,tab='inbox',sel=null,filter='all',deptFilter='',lastKey='',tasks=[],taskSel=null,taskMine=false;
@@ -100,7 +117,7 @@ const logout=()=>act(async()=>{await api('POST','/api/auth/logout');S=null;showL
 
 async function load(force){
  const a=document.activeElement; if(!force&&a&&a.matches('input,textarea,select')&&a.id!=='reply'){return}
- if(!force&&['depts','users','settings'].includes(tab))return; // tab đang soạn: không tự vẽ lại kẻo mất chữ đang gõ
+ if(!force&&['depts','users','settings','map'].includes(tab))return; // tab đang soạn: không tự vẽ lại kẻo mất chữ đang gõ
  try{S=await api('GET','/api/state')}catch{return}
  $('#co').textContent=S.company?.name||'';
  $('#me').innerHTML=S.openMode?'<b>Chế độ mở</b>Chưa bật đăng nhập':`<b>${esc(S.me?.name)}</b>${esc(S.me?.title||S.roles[S.me?.role]?.name||'')}<div class="row"><button onclick="pwd()">Đổi mật khẩu</button><button onclick="logout()">Đăng xuất</button></div>`;
@@ -108,13 +125,13 @@ async function load(force){
   +(S.openMode&&S.company?`<div class="bar open">Chưa bật đăng nhập: ai mở được trang này đều thấy hết. <button onclick="tab='users';load(true)">Tạo tài khoản chủ</button></div>`:'');
  if(!S.company){$('#nav').innerHTML='';return setup()}
  const need=S.conversations.filter(c=>c.needsHuman&&!c.done).length,urg=S.conversations.some(c=>c.urgent&&!c.done);
- if(force||tab==='tasks')tasks=await api('GET','/api/tasks').catch(()=>tasks);
+ if(force||tab==='tasks'||tab==='map')tasks=await api('GET','/api/tasks').catch(()=>tasks);
  const openTasks=tasks.filter(t=>!['xong','huy'].includes(t.status)&&(S.me&&(t.assigneeId===S.me.id||S.departments.find(d=>d.id===t.toDeptId)?.mine))).length;
- const tabs=[['inbox','Hộp thư'+(need?`<span class="badge" ${urg?'style="background:var(--err)"':''}>${urg?'KHẨN ':''}${need}</span>`:'')],['tasks','Việc'+(openTasks?`<span class="badge">${openTasks}</span>`:'')],['depts','Phòng ban'],
+ const tabs=[['inbox','Hộp thư'+(need?`<span class="badge" ${urg?'style="background:var(--err)"':''}>${urg?'KHẨN ':''}${need}</span>`:'')],['tasks','Việc'+(openTasks?`<span class="badge">${openTasks}</span>`:'')],['map','Sơ đồ'],['depts','Phòng ban'],
   ...(owner()?[['bots','Bot']]:[]),['report','Báo cáo'],...(owner()?[['users','Người dùng'],['settings','Cài đặt']]:[])];
  if(!tabs.some(t=>t[0]===tab))tab='inbox';
  $('#nav').innerHTML=tabs.map(([k,l])=>(GRP[k]?`<div class="grp">${GRP[k]}</div>`:'')+`<button class="${tab===k?'on':''}" onclick="tab='${k}';lastKey='';load(true)">${ICO[k]||''}<span style="flex:1;display:flex;align-items:center">${l}</span></button>`).join('');
- ({inbox:inboxView,tasks:tasksView,depts:deptView,bots:botView,report:reportView,users:usersView,settings:settingsView})[tab]();
+ ({inbox:inboxView,tasks:tasksView,map:mapView,depts:deptView,bots:botView,report:reportView,users:usersView,settings:settingsView})[tab]();
 }
 function pwd(){$('#app').innerHTML=`<div class="card login"><h2 style="margin-top:0">Đổi mật khẩu</h2><input id="po" type="password" autocomplete="current-password" placeholder="Mật khẩu hiện tại">
  <input id="pn" type="password" autocomplete="new-password" placeholder="Mật khẩu mới (ít nhất 8 ký tự)"><p class="row"><button class="p" onclick="act(async()=>{await api('POST','/api/auth/password',{oldPassword:$('#po').value,newPassword:$('#pn').value});toast('Đã đổi mật khẩu. Các máy khác bị đăng xuất.')})">Lưu</button><button onclick="load(true)">Huỷ</button></p></div>`}
@@ -323,5 +340,72 @@ async function settingsView(){
  try{const rows=await api('GET','/api/audit?limit=80');$('#au').innerHTML=`<table><tr><th>Lúc</th><th>Người</th><th>Việc</th><th>Chi tiết</th></tr>${rows.map(r=>`<tr><td>${new Date(r.at).toLocaleString('vi-VN')}</td><td>${esc(r.user||'')}</td><td class="${r.level==='alert'?'err':r.level==='warn'?'warn':''}">${esc(r.event)}</td><td class="mut">${esc([r.target,r.detail].filter(Boolean).join(' · '))}</td></tr>`).join('')}</table>`}catch(e){$('#au').textContent=e.message}}
 function saveNotify(){const o=$('#nc').selectedOptions[0];act(async()=>{await api('POST','/api/settings',{notify:{botId:$('#nb').value||null,chatId:$('#nc').value||null,chatName:o?.dataset.name||'',dailyEnabled:$('#nde').checked,dailyTime:$('#ndt').value,urgentEnabled:$('#nue').checked}});toast('Đã lưu')})}
 async function previewMorning(){try{$('#mp').textContent=(await api('GET','/api/report/morning')).text}catch(e){toast('⚠️ '+e.message)}}
+/* ---------- Sơ đồ luồng việc ---------- */
+// Ô = phòng ban (+ ô Giám đốc ảo nếu công ty không có phòng Ban Giám đốc). Đường nối = luồng việc khai báo sẵn (S.flows)
+// + việc đang giao thật giữa hai phòng. Bấm một phòng: sáng cả luồng đi ra từ phòng đó (nét chấm chạy) và liệt kê từng bước.
+let mapSel=null;
+function mapModel(){
+ const ds=S.departments,byKey=Object.fromEntries(ds.map(d=>[d.key,d]));
+ const head=byKey['ban-giam-doc'];const hub=byKey['tong-dieu-phoi'];
+ const nodes=[];const nid=k=>k==='_gd'?(head?head.id:'_gd'):byKey[k]?.id;
+ if(!head)nodes.push({id:'_gd',name:'Giám đốc',sub:'Người duyệt cuối',virt:true});
+ for(const d of ds)nodes.push({id:d.id,name:d.name,icon:d.icon,key:d.key,dept:d});
+ const open=tasks.filter(t=>!['xong','huy'].includes(t.status));
+ const E=new Map();const add=(a,b,o)=>{if(!a||!b||a===b)return;const k=a+'>'+b;const e=E.get(k)||{a,b,labels:[],tasks:[],gap:false,base:false,auto:false};
+  if(o.label&&!e.labels.includes(o.label))e.labels.push(o.label);if(o.gap)e.gap=true;if(o.base)e.base=true;if(o.auto)e.auto=true;if(o.task)e.tasks.push(o.task);E.set(k,e)};
+ for(const f of S.flows||[])add(nid(f.from),nid(f.to),{label:f.label,gap:f.gap,base:true});
+ for(const t of open)add(t.fromDeptId,t.toDeptId,{task:t});
+ // phòng chưa có đường vào nào: người đứng đầu (hoặc Tổng điều phối) giao việc xuống
+ const top=hub?.id||(head?head.id:'_gd');
+ for(const n of nodes){if(n.id===top||n.id===(head?head.id:'_gd'))continue;if(![...E.values()].some(e=>e.b===n.id))add(top,n.id,{label:'giao việc',auto:true})}
+ for(const e of E.values()){e.late=e.tasks.filter(t=>t.overdue);e.stuck=e.late.some(t=>t.priority==='gap')||e.late.length>=3}
+ const cnt=Object.fromEntries(nodes.map(n=>[n.id,open.filter(t=>t.toDeptId===n.id).length]));
+ const lateN=Object.fromEntries(nodes.map(n=>[n.id,open.filter(t=>t.toDeptId===n.id&&t.overdue).length]));
+ // xếp chỗ: hàng 1 người duyệt cuối, hàng 2 Tổng điều phối (nếu có), còn lại chia hàng tối đa 4 ô
+ const W=190,H=62,GX=44,GY=104,rows=[[nodes.find(n=>n.id===(head?head.id:'_gd'))]];if(hub)rows.push([nodes.find(n=>n.id===hub.id)]);
+ const rest=nodes.filter(n=>!rows.flat().includes(n));const per=Math.min(4,Math.max(2,Math.ceil(rest.length/Math.ceil(rest.length/4))));
+ for(let i=0;i<rest.length;i+=per)rows.push(rest.slice(i,i+per));
+ const width=Math.max(...rows.map(r=>r.length))*(W+GX)-GX+40;
+ rows.forEach((r,ri)=>{const rw=r.length*(W+GX)-GX,x0=(width-rw)/2;r.forEach((n,i)=>{n.x=x0+i*(W+GX);n.y=20+ri*(H+GY)})});
+ return {nodes,edges:[...E.values()],cnt,lateN,W,H,width,height:20+rows.length*(H+GY)-GY+20};
+}
+function mapPath(m,e){const A=m.nodes.find(n=>n.id===e.a),B=m.nodes.find(n=>n.id===e.b);if(!A||!B)return null;
+ const ax=A.x+m.W/2,bx=B.x+m.W/2;let ay,by,c1,c2;
+ if(Math.abs(A.y-B.y)<5){ay=A.y+m.H;by=B.y+m.H;const dip=40+Math.min(80,Math.abs(ax-bx)/5);c1=[ax,ay+dip];c2=[bx,by+dip]}
+ else if(A.y<B.y){ay=A.y+m.H;by=B.y;c1=[ax,ay+(by-ay)/2];c2=[bx,ay+(by-ay)/2]}else{ay=A.y;by=B.y+m.H;c1=[ax,ay-(ay-by)/2];c2=[bx,ay-(ay-by)/2]}
+ // hai chiều giữa cùng một cặp: lệch nhau một chút cho khỏi chồng
+ const off=m.edges.some(x=>x.a===e.b&&x.b===e.a)?(e.a<e.b?10:-10):0;
+ const t=[.3,.47,.64][m.edges.indexOf(e)%3],u=1-t,P=[[ax+off,ay],[c1[0]+off,c1[1]],[c2[0]+off,c2[1]],[bx+off,by]],q=i=>u*u*u*P[0][i]+3*u*u*t*P[1][i]+3*u*t*t*P[2][i]+t*t*t*P[3][i];
+ return {d:`M${P[0]} C${P[1]} ${P[2]} ${P[3]}`,mx:q(0),my:q(1)}}
+function mapChain(m,start){// luồng đi ra từ phòng được chọn: đi theo các đường khai báo sẵn, tối đa 3 bước
+ const steps=[],seen=new Set([start]);let front=[start];
+ for(let lv=1;lv<=3&&front.length;lv++){const nx=[];for(const id of front)for(const e of m.edges.filter(e=>e.a===id&&(lv===1||((e.base||e.tasks.length)&&!seen.has(e.b))))){steps.push({lv,e});if(!seen.has(e.b)){seen.add(e.b);nx.push(e.b)}}front=nx}
+ return steps}
+function mapView(){
+ const m=mapModel(),nm=id=>m.nodes.find(n=>n.id===id)?.name||'?';
+ const chain=mapSel?mapChain(m,mapSel):[],lit=new Set(chain.map(s=>s.e)),inc=mapSel?m.edges.filter(e=>e.b===mapSel):[];
+ const near=new Set(mapSel?[mapSel,...chain.map(s=>s.e.b),...inc.map(e=>e.a)]:[]);
+ const cls=e=>e.stuck?'stk':e.late.length?'late':e.gap?'gap':'';
+ const svgE=m.edges.map(e=>{const p=mapPath(m,e);if(!p)return'';const on=lit.has(e),inn=inc.includes(e),dim=mapSel&&!on&&!inn;
+  const lab=(e.labels[0]||'')+(e.tasks.length?` · ${e.tasks.length} việc`:'')+(e.late.length?` (${e.late.length} trễ)`:'');
+  const showLab=on||inn||(!mapSel&&(e.base||e.tasks.length)&&!e.auto);
+  return `<path class="fe ${cls(e)} ${on?'run':''} ${inn?'in':''} ${dim?'dim':''} ${e.auto?'auto':''}" d="${p.d}" marker-end="url(#ar-${on||inn?(cls(e)||'on'):'off'})"/>`
+   +(showLab&&lab?`<text class="fl ${cls(e)} ${on||inn?'on':''}" x="${p.mx}" y="${p.my-4}" text-anchor="middle">${esc(lab)}</text>`:'')}).join('');
+ const svgN=m.nodes.map(n=>{const on=n.id===mapSel,dim=mapSel&&!near.has(n.id);
+  return `<g class="fn ${on?'sel':''} ${dim?'dim':''} ${n.virt?'virt':''}" onclick="mapSel=${on?'null':`'${n.id}'`};mapView()" transform="translate(${n.x},${n.y})">
+   <rect width="${m.W}" height="${m.H}" rx="10"/><text x="${m.W/2}" y="23" text-anchor="middle" class="t1">${esc((n.icon?n.icon+' ':'')+n.name).slice(0,30)}</text>
+   <text x="${m.W/2}" y="42" text-anchor="middle" class="t2 ${m.lateN[n.id]?'bad':''}">${n.virt?esc(n.sub):`${m.cnt[n.id]||0} việc đang mở${m.lateN[n.id]?` · ${m.lateN[n.id]} trễ`:''}`}</text></g>`}).join('');
+ const mk=(id,c)=>`<marker id="ar-${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`;
+ const sel=m.nodes.find(n=>n.id===mapSel);
+ const panel=sel?`<div class="card"><h3>${esc(sel.name)}: luồng việc đi ra</h3>
+  ${chain.length?`<ol class="steps">${chain.map(s=>`<li class="${cls(s.e)}" style="margin-left:${(s.lv-1)*14}px"><b>${esc(nm(s.e.a))} → ${esc(nm(s.e.b))}</b><br><span class="mut">${esc(s.e.labels.join('; ')||'việc giao')}${s.e.tasks.length?` · ${s.e.tasks.length} việc đang mở`:''}${s.e.late.length?` · <span class="err">${s.e.late.length} trễ hạn</span>`:''}</span></li>`).join('')}</ol>`:'<p class="mut">Phòng này chưa có luồng đi ra.</p>'}
+  ${inc.length?`<div class="mut" style="margin-top:8px">Nhận việc từ: ${inc.map(e=>`${esc(nm(e.a))} (${esc(e.labels[0]||'việc giao')})`).join('; ')}</div>`:''}
+  ${sel.dept?.tasks?.length?`<details><summary>Việc mẫu của phòng (${sel.dept.tasks.length})</summary>${sel.dept.tasks.map((t,i)=>`<div class="row" style="margin:4px 0"><span style="flex:1">${esc(t.viec)}</span><button onclick="giaoMau('${sel.id}',${i})">Giao</button></div>`).join('')}</details>`:''}
+  <div class="row" style="margin-top:10px">${sel.dept?`<button onclick="tab='tasks';lastKey='';load(true)">Xem bảng việc</button>`:''}<button onclick="mapSel=null;mapView()">Bỏ chọn</button></div></div>`
+  :`<div class="card"><h3>Bấm vào một phòng</h3><p class="mut">Luồng việc đi ra từ phòng đó sẽ sáng lên theo thứ tự từng bước. Đường cam là có việc trễ hạn, đường đỏ là điểm tắc (việc gấp trễ, hoặc từ 3 việc trễ trở lên).</p><p class="mut">Luồng vẽ sẵn là đề xuất theo cách chia việc của bộ phòng ban. Việc giao thật giữa hai phòng trên bảng việc cũng hiện thành đường nối.</p></div>`;
+ $('#app').innerHTML=`<div class="mapwrap"><div class="card mapcard"><svg viewBox="0 0 ${m.width} ${m.height}" style="width:100%;min-width:${Math.min(m.width,760)}px">
+  <defs>${mk('off','#3a4a26')}${mk('on','#c8f542')}${mk('late','#ffb347')}${mk('stk','#ff6b6b')}${mk('gap','#ff6b6b')}</defs>${svgE}${svgN}</svg>
+  <div class="legend"><span><i class="lg on"></i>Luồng việc</span><span><i class="lg run"></i>Chấm chạy: luồng đang chọn</span><span><i class="lg late"></i>Có việc trễ</span><span><i class="lg stk"></i>Điểm tắc</span><span><i class="lg off"></i>Đường nối thường</span></div></div>${panel}</div>`;
+}
 load(true);setInterval(load,4000);
 </script></body></html>

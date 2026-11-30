@@ -225,3 +225,31 @@ export const allTemplates = () => Object.values(INDUSTRY_PACKS).flatMap((p) => p
 // Trùng mã giữa các bộ (vd kinh-doanh): ưu tiên bộ ngành trước bộ chung, như bản cũ.
 export const findTemplate = (key) => [...INDUSTRY_PACKS['xay-dung'].departments, ...INDUSTRY_PACKS['xay-dung-thau'].departments, ...DEPARTMENT_TEMPLATES].find((t) => t.key === key);
 export const DEFAULT_URGENT_WORDS = ['tai nan', 'bi thuong', 'cap cuu', 'sap', 'chay no', 'dien giat', 'nga giao', 'nguoi nga'];
+
+// Luồng việc giữa các phòng, dùng cho trang Sơ đồ. Khoá theo mã phòng nên áp cho mọi bộ: phòng nào công ty có thì luồng đó hiện.
+// '_gd' = người duyệt cuối (Ban Giám đốc nếu có phòng đó, không thì ô "Giám đốc" ảo). gap: luồng khẩn (sự cố).
+// Đây là luồng ĐỀ XUẤT theo bảng "ai giữ việc gì" và sổ tay quy trình; công ty thật sửa theo cách mình làm.
+const F = (from, to, label, gap) => ({ from, to, label, ...(gap ? { gap: true } : {}) });
+export const FLOWS = [
+  // Bộ thi công & đấu thầu (7 phòng), theo workflows 01-09 của sổ tay
+  F('_gd', 'tong-dieu-phoi', 'giao việc'), F('tong-dieu-phoi', '_gd', 'báo cáo sáng, việc cần quyết'),
+  F('kinh-doanh-dau-thau', 'ky-thuat-du-toan', 'nhờ bóc khối lượng'), F('ky-thuat-du-toan', 'kinh-doanh-dau-thau', 'khối lượng, dự toán'),
+  F('vat-tu-thiet-bi', 'ky-thuat-du-toan', 'bảng đơn giá'), F('kinh-doanh-dau-thau', '_gd', 'trình giá chốt'), F('_gd', 'kinh-doanh-dau-thau', 'duyệt giá chốt'),
+  F('ky-thuat-du-toan', 'thi-cong-du-an', 'dự toán, biện pháp thi công'), F('thi-cong-du-an', 'vat-tu-thiet-bi', 'đề xuất vật tư'),
+  F('vat-tu-thiet-bi', 'tai-chinh-ke-toan', 'kiểm tiền trước khi mua'), F('tai-chinh-ke-toan', '_gd', 'duyệt thanh toán'),
+  F('thi-cong-du-an', 'ky-thuat-du-toan', 'nghiệm thu, đối chiếu khối lượng'), F('ky-thuat-du-toan', 'tai-chinh-ke-toan', 'hồ sơ thanh toán'),
+  F('thi-cong-du-an', 'hanh-chinh-nhan-su', 'bảng chấm công'), F('hanh-chinh-nhan-su', 'tai-chinh-ke-toan', 'tính lương'),
+  F('thi-cong-du-an', 'tong-dieu-phoi', 'sự cố an toàn', true),
+  // Bộ xây dựng dân dụng (10 phòng), theo bảng ai giữ việc gì
+  F('kinh-doanh', 'du-toan', 'xin báo giá'), F('du-toan', 'kinh-doanh', 'báo giá có phiên bản'), F('vat-tu', 'du-toan', 'đơn giá vật tư'),
+  F('kinh-doanh', '_gd', 'phát sinh vượt ngưỡng'), F('thiet-ke-ky-thuat', 'thi-cong', 'bản vẽ khách duyệt'), F('thi-cong', 'vat-tu', 'đề nghị vật tư'),
+  F('thi-cong', 'ke-toan', 'xác nhận khối lượng'), F('ke-toan', 'kinh-doanh', 'báo thu tiền đợt'), F('thi-cong', 'an-toan', 'báo sự cố', true),
+  F('an-toan', '_gd', 'sự cố, tai nạn', true), F('thi-cong', 'hcns', 'bảng công'), F('bao-hanh', 'thi-cong', 'điều thợ sửa'),
+  F('thi-cong', 'thiet-ke-ky-thuat', 'hồ sơ hoàn công'),
+  // Bộ doanh nghiệp chung
+  F('marketing', 'kinh-doanh', 'khách tiềm năng'), F('cskh', 'kinh-doanh', 'khách cần báo giá'), F('kinh-doanh', 'phap-che', 'soạn, rà hợp đồng'),
+  F('kinh-doanh', '_gd', 'hợp đồng lớn'), F('kinh-doanh', 'ke-toan-tai-chinh', 'hoá đơn, thu tiền'), F('kinh-doanh', 'san-xuat-van-hanh', 'đơn hàng'),
+  F('san-xuat-van-hanh', 'kho-van', 'nhập kho'), F('kho-van', 'mua-hang', 'hàng sắp hết'), F('mua-hang', 'ke-toan-tai-chinh', 'thanh toán nhà cung cấp'),
+  F('cskh', 'san-xuat-van-hanh', 'lỗi sản phẩm'), F('nhan-su', 'ke-toan-tai-chinh', 'bảng lương'), F('hanh-chinh', 'ke-toan-tai-chinh', 'chi phí văn phòng'),
+  F('ke-toan-tai-chinh', '_gd', 'báo cáo tài chính'), F('nghien-cuu-phat-trien', 'san-xuat-van-hanh', 'sản phẩm mới'), F('phap-che', '_gd', 'trình ký'),
+];

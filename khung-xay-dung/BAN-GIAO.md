@@ -94,3 +94,24 @@ e) Chị chưa trả lời câu "chép ra `E:\Rose`?": tạm thời **để sau*
   - Dữ liệu ở Tòa nhà trùng khớp với bản tạm trước khi chuyển.
 - **Tự bật khi mở máy:** đã cài 30/11 theo lời chị, mỗi bản một lối trong thư mục Startup (chạy ngầm, không mở cửa sổ). Đã thử: tắt hẳn hai bản rồi chạy hai lối tự bật, cả hai đều lên lại. Muốn gỡ thì chạy tao-loi-tat.ps1 với -Go.
 - **Chưa làm:** thử bot thật.
+
+## 9. Bản 1.5.0 (30/11/2026): trang Sơ đồ luồng việc
+
+- Thêm mục "Sơ đồ" trên thanh trái, nằm ngay dưới "Việc".
+- Cách xếp ô:
+  - Mỗi phòng là một ô. Ô trên cùng là người duyệt cuối: Ban Giám đốc nếu công ty có phòng này, không có thì hiện ô "Giám đốc" nét đứt.
+  - Hàng thứ hai là Tổng điều phối, nếu có. Các phòng còn lại xếp mỗi hàng tối đa 4 ô.
+- Đường nối:
+  - Luồng khai báo sẵn trong `FLOWS` ở lib/packs.mjs, khoá theo mã phòng, áp cho cả ba bộ.
+  - Việc đang giao thật giữa hai phòng cũng thành đường nối.
+  - Phòng chưa có đường vào thì nhận đường "giao việc" từ ô trên cùng.
+  - Màu: cam là có việc trễ; đỏ là điểm tắc (việc gấp trễ, hoặc từ 3 việc trễ trở lên) hoặc luồng khẩn (sự cố).
+- Bấm một phòng:
+  - Luồng đi ra từ phòng đó sáng lên, nét chấm chạy, đi tối đa 3 bước và không vòng lại phòng đã qua. Đường vào phòng đó hiện nét liền.
+  - Khung bên phải liệt kê từng bước, kèm số việc đang mở hoặc trễ, và nơi phòng nhận việc từ.
+  - Có việc mẫu để giao ngay.
+- Đã kiểm:
+  - Ba bài thử 37/37, 12/12, 17/17.
+  - 44 luồng đều đúng mã phòng.
+  - Bấm thử trên bộ 7 phòng có việc trễ và việc gấp trễ.
+- Chưa có: ô công trình (CT-A, CT-B…) như ảnh mẫu, vì app chưa lưu công trình. Luồng là đề xuất, công ty thật sửa trong `FLOWS`.
