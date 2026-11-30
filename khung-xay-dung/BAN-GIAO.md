@@ -127,3 +127,10 @@ e) Chị chưa trả lời câu "chép ra `E:\Rose`?": tạm thời **để sau*
 - Báo cáo sáng có thêm mục "Chờ giám đốc duyệt".
 - Trong bộ 7 phòng: việc mẫu "Soạn báo giá nháp" (Kinh doanh) là báo giá; việc mẫu "Công nợ quá hạn, tin nhắc nháp" (Tài chính) là việc cần duyệt.
 - Đã kiểm: bài thử bước duyệt 15/15; ba bài thử cũ 37/37, 12/12, 17/17.
+
+## 11. Bản 1.6.1 (30/11/2026): sửa lỗi sao lưu
+
+- **Lỗi thật.** Bản sao lưu luôn tên `khung-<ngày>.json`. Hai bản app dùng chung thư mục data (Trang Hồ và Minh An khi còn chạy ở thư mục tạm) đã ghi đè lên nhau: bản ngày 29/11 của Trang Hồ bị hỏng (hai JSON dính nhau), bản ngày 30/11 lại chứa Minh An. Lỗi lộ ra khi diễn tập khôi phục theo phiếu của May.
+- **Đã sửa.** Tên bản sao lưu đặt theo tên file dữ liệu, ghi qua file tạm rồi đổi tên, đọc lại JSON để kiểm.
+- **Đã kiểm.** Hai bản chạy chung một thư mục ra hai file riêng, cả hai đọc được. Bốn bài thử: 37/37, 12/12, 17/17, 15/15.
+- **Hướng dẫn khôi phục:** `huong-dan/khoi-phuc.md`.

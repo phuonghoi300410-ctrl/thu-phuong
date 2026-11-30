@@ -40,12 +40,21 @@ export function save() {
   }
 }
 // Bản chụp hằng ngày. Trả về đường dẫn vừa ghi, hoặc null nếu hôm nay đã có.
+// Tên bản sao lưu theo tên file dữ liệu (khung.json → khung-YYYY-MM-DD.json, minh-phat.json → minh-phat-…), để hai bản app
+// dùng chung một thư mục không ghi đè nhau (lỗi thật 29/11: hai bản cùng ghi khung-<ngày>.json, file dính vào nhau, hỏng).
+// Ghi qua file tạm rồi đổi tên (không bao giờ có file ghi dở), đọc lại kiểm tra JSON trước khi coi là xong.
+const BASE = path.basename(FILE).replace(/\.json$/i, '').replace(/[^\w.-]/g, '_') || 'khung';
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function dailyBackup(day, keep = 14) {
   const dir = path.join(DATA_DIR, 'backups'); fs.mkdirSync(dir, { recursive: true });
-  const f = path.join(dir, `khung-${day}.json`);
+  const f = path.join(dir, `${BASE}-${day}.json`);
   if (fs.existsSync(f)) return null;
-  fs.writeFileSync(f, JSON.stringify(db), { mode: 0o600 });
-  const all = fs.readdirSync(dir).filter((x) => /^khung-\d{4}-\d{2}-\d{2}\.json$/.test(x)).sort();
+  const tmp = `${f}.${process.pid}.tmp`, body = JSON.stringify(db);
+  fs.writeFileSync(tmp, body, { mode: 0o600 });
+  JSON.parse(fs.readFileSync(tmp, 'utf8'));
+  fs.renameSync(tmp, f);
+  const re = new RegExp(`^${esc(BASE)}-\\d{4}-\\d{2}-\\d{2}\\.json$`);
+  const all = fs.readdirSync(dir).filter((x) => re.test(x)).sort();
   for (const old of all.slice(0, Math.max(0, all.length - keep))) fs.rmSync(path.join(dir, old), { force: true });
   return f;
 }
