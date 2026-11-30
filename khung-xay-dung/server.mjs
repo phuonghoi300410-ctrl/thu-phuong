@@ -29,7 +29,8 @@ for (const d of db.departments) { // dữ liệu cũ: bổ sung trường mới 
   const t = (INDUSTRY_PACKS[db.company?.pack] || INDUSTRY_PACKS.chung).departments.find((x) => x.key === d.key);
   if (t) { d.routeWords ??= t.routeWords; d.slaMinutes ??= t.slaMinutes; d.notOwns ??= t.notOwns; d.roles ??= t.roles;
     d.routeWordsBefore ??= t.routeWordsBefore; d.routeWordsAfter ??= t.routeWordsAfter; d.urgent ??= t.urgent;
-    d.tasks ??= t.tasks; d.handbook ??= t.handbook; } }
+    d.tasks ??= t.tasks;
+    if (t.handbook) d.handbook = [...new Set([...t.handbook, ...(d.handbook || [])])]; } } // sổ tay mới của bộ mẫu (vd mô tả công việc) hiện cả ở công ty đã tạo
 const DEFAULT_HOURS = { enabled: false, start: '08:00', end: '17:30', days: [1, 2, 3, 4, 5, 6],
   afterHoursMessage: 'Dạ, hiện {{company}} đang ngoài giờ làm việc. Em đã ghi nhận tin nhắn của bạn và sẽ phản hồi ngay khi vào giờ làm việc ạ.' };
 const channels = new Map(); // botId -> kênh đang chạy { stop, send, typing }

@@ -11,6 +11,7 @@ Bộ mẫu cho công ty xây dựng 7 phòng (Tổng điều phối và 6 phòng
 | Thư mục | Nội dung |
 |---|---|
 | `MEMORY.md`, `memory/facts/` | Hồ sơ công ty, luật cứng, chính sách giá và thanh toán (mẫu trống) |
+| `mo-ta-cong-viec/` | Mô tả công việc 7 phòng, cùng một khuôn: vị trí, việc lặp, cổng duyệt, nhập một lần, trợ lý giúp đến đâu (Claude viết 30/11) |
 | `agents/` | Vai từng phòng: được làm, không được làm, khi nào chuyển người thật |
 | `workflows/` | 9 quy trình: báo giá, đấu thầu, nhật ký, mua vật tư, thanh quyết toán, báo cáo sáng, họp thành việc, hỏi hệ thống, cảnh báo sớm |
 | `skills/` | 6 kỹ năng đóng gói |

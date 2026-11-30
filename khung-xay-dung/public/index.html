@@ -79,6 +79,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;p
 .legend{display:flex;flex-wrap:wrap;gap:16px;padding:10px 6px 2px;font-size:12.5px;color:var(--ink2)}.legend span{display:flex;align-items:center;gap:7px}
 .lg{display:inline-block;width:30px;height:0;border-top:3px solid}.lg.on{border-color:var(--brand)}.lg.run{border-top-style:dashed;border-color:var(--brand)}.lg.late{border-color:#ffb347}.lg.stk{border-color:#ff6b6b}.lg.off{border-color:#2c3a1d}
 ol.steps{padding-left:20px;margin:8px 0}ol.steps li{margin:6px 0;font-size:13px}ol.steps li::marker{color:var(--brand);font-weight:700}ol.steps li.late::marker{color:#ffb347}ol.steps li.stk::marker,ol.steps li.gap::marker{color:#ff6b6b}
+.sotay{max-height:520px;overflow:auto;padding:4px 12px;border:1px solid var(--line,#2a2f25);border-radius:10px;margin-top:8px;line-height:1.55}.sotay table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}.sotay th,.sotay td{border:1px solid var(--line,#2a2f25);padding:5px 7px;vertical-align:top;text-align:left}.sotay th{color:var(--brand)}.sotay h3,.sotay h4,.sotay h5{margin:14px 0 6px}.sotay ul{margin:4px 0;padding-left:20px}.sotay blockquote{margin:6px 0;padding:4px 10px;border-left:3px solid var(--brand);opacity:.85}.sotay code{font-size:12px}.sotay .the-viec{border:1px solid var(--line,#2a2f25);border-radius:8px;padding:6px 10px;margin:6px 0}.sotay .the-viec ul{list-style:none;padding-left:0;margin:4px 0 0;font-size:13px}.sotay .the-viec span{color:var(--brand)}
 </style></head><body>
 <aside class="rail"><div class="brand"><div class="logo">K</div><div><h1>Khung <i>Xây dựng</i></h1><span id="co"></span></div></div>
 <nav id="nav"></nav><div class="who" id="me"></div></aside>
@@ -236,7 +237,21 @@ const taskAns=(id,i)=>act(()=>api('POST',`/api/tasks/${id}/answer`,{i,a:$('#qa'+
 /* ---------- Phòng ban ---------- */
 function giaoMau(id,i){const d=S.departments.find(x=>x.id===id),t=d.tasks[i];
  act(async()=>{await api('POST','/api/tasks',{title:t.viec,detail:'Hạn gợi ý: '+t.han+'\nĐầu ra: '+t.daura,toDeptId:id,loai:t.loai,canDuyet:t.canDuyet,key:'mau-'+id+'-'+i+'-'+new Date().toISOString().slice(0,10)});toast('Đã đưa lên bảng việc: '+t.viec)})}
-async function moSoTay(id,f){const el=$('#st-'+id);try{const r=await api('GET','/api/handbook?f='+encodeURIComponent(f));el.textContent=r.text;el.style.display='block'}catch(e){toast(e.message)}}
+// Sổ tay: markdown đơn giản (tiêu đề, danh sách, bảng, đậm, mã). Thoát HTML trước, nên nội dung file không chèn được thẻ.
+function mdHtml(t){const il=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>');let h='',tb=null,ul=0;
+const tbl=()=>{const [hd,...rs]=tb;h+=hd.length<4?'<table>'+tb.map((r,i)=>'<tr>'+r.map(c=>i?`<td>${il(c)}</td>`:`<th>${il(c)}</th>`).join('')+'</tr>').join('')+'</table>'
+ :rs.map(r=>`<div class="the-viec"><b>${il(r[0])}</b><ul>${r.slice(1).map((c,j)=>`<li><span>${il(hd[j+1])}:</span> ${il(c)}</li>`).join('')}</ul></div>`).join('');tb=null}; // bảng nhiều cột: mỗi dòng một thẻ, đọc được trong thẻ phòng hẹp
+const flush=()=>{if(tb)tbl();while(ul){h+='</ul>';ul--}};
+for(const L of t.replace(/\r/g,'').split('\n')){const m=L.match(/^(\s*)- (.*)/);
+ if(/^\s*\|/.test(L)){if(ul)while(ul){h+='</ul>';ul--}if(/^\s*\|[\s|:-]+\|\s*$/.test(L))continue;(tb||=[]).push(L.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()));continue}
+ if(tb)tbl();
+ if(m){const lv=Math.floor(m[1].length/2)+1;while(ul<lv){h+='<ul>';ul++}while(ul>lv){h+='</ul>';ul--}h+=`<li>${il(m[2])}</li>`;continue}
+ while(ul){h+='</ul>';ul--}
+ const g=L.match(/^(#{1,4}) (.*)/);if(g){h+=`<h${g[1].length+2}>${il(g[2])}</h${g[1].length+2}>`;continue}
+ if(/^> /.test(L)){h+=`<blockquote>${il(L.slice(2))}</blockquote>`;continue}
+ if(L.trim())h+=`<p>${il(L)}</p>`}
+flush();return h}
+async function moSoTay(id,f){const el=$('#st-'+id);try{const r=await api('GET','/api/handbook?f='+encodeURIComponent(f));el.innerHTML=mdHtml(r.text);el.style.display='block'}catch(e){toast(e.message)}}
 function deptView(){
  const pack=S.packs[S.company.pack]||S.packs.chung;const free=S.templates.filter(t=>!S.departments.some(d=>d.key===t.key));
  const byKey=k=>S.departments.find(d=>d.key===k);
@@ -251,8 +266,8 @@ function deptView(){
   ${d.roles?.length?`<div class="mut">Chức vụ mẫu: ${d.roles.map(r=>esc(r.title)+(r.count>1?' ×'+r.count:'')).join(', ')}</div>`:''}
   ${d.tasks?.length?`<details><summary>Việc mẫu của phòng (${d.tasks.length})</summary><p class="mut">Bấm để đưa lên bảng việc, rồi sửa chỗ [ĐIỀN] cho đúng công trình và ngày.</p>
    ${d.tasks.map((t,i)=>`<div class="row" style="align-items:flex-start;margin:4px 0"><span style="flex:1">${esc(t.viec)}<br><span class="mut">Hạn: ${esc(t.han)} · Đầu ra: ${esc(t.daura)}</span></span><button onclick="giaoMau('${d.id}',${i})">Giao việc này</button></div>`).join('')}</details>`:''}
-  ${d.handbook?.length?`<details><summary>Sổ tay nội bộ (không đưa cho bot)</summary><div class="row">${d.handbook.map(f=>`<button onclick="moSoTay('${d.id}','${esc(f)}')">${esc(f.replace(/\/SKILL\.md$/,'').replace(/\.md$/,''))}</button>`).join('')}</div>
-   <pre id="st-${d.id}" style="white-space:pre-wrap;max-height:360px;overflow:auto;display:none"></pre></details>`:''}
+  ${d.handbook?.length?`<details><summary>Sổ tay nội bộ (không đưa cho bot)</summary><div class="row">${d.handbook.map(f=>`<button onclick="moSoTay('${d.id}','${esc(f)}')">${f.startsWith('mo-ta-cong-viec/')?'<b>Mô tả công việc</b>':esc(f.replace(/\/SKILL\.md$/,'').replace(/\.md$/,''))}</button>`).join('')}</div>
+   <div id="st-${d.id}" class="sotay" style="display:none"></div></details>`:''}
   <div class="mut">Người trong phòng: ${people.map(u=>esc(u.name)+(u.title?' ('+esc(u.title)+')':'')).join(', ')||'chưa có'}</div>
   <details><summary>Câu hỏi thường gặp (bot tự trả lời)</summary><p class="mut">Mỗi dòng: <code>từ khoá 1, từ khoá 2 => câu trả lời</code>. Khớp cả có dấu và không dấu.</p>
    <textarea rows="5" id="fq-${d.id}" ${ro?'disabled':''}>${esc(d.faqText)}</textarea></details>

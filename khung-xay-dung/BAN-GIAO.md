@@ -141,3 +141,25 @@ e) Chị chưa trả lời câu "chép ra `E:\Rose`?": tạm thời **để sau*
 - Đã tắt app và bộ giữ chạy của bản mẫu, gỡ biểu tượng và lối tự bật. Dữ liệu `data\mau\` cùng bản sao lưu dính Minh An được chuyển vào Thùng rác của Windows, chưa xoá hẳn.
 - Các dòng nhắc Minh An ở mục 6 đến mục 11 là lịch sử, giữ nguyên.
 - Từ nay Claude tự viết toàn bộ nội dung (sổ tay phòng, mô tả công việc, câu hỏi thường gặp, dữ liệu giả), không giao Muse nữa, để giọng và số liệu thống nhất.
+
+## 13. Bản 1.7.0: mô tả công việc 7 phòng (30/11/2026)
+
+- Thêm 7 file `bo-mau/xay-dung-thau/mo-ta-cong-viec/<phòng>.md` cùng một khuôn và một README. Mỗi file có:
+  - mục tiêu và con số đo;
+  - từng vị trí, ghi được quyết gì và không được quyết gì;
+  - việc lặp lại: khi nào, ai làm, lấy số từ đâu, ra cái gì, ai duyệt, trợ lý giúp đến đâu;
+  - việc theo sự kiện;
+  - nhận việc từ ai, giao việc cho ai;
+  - cổng duyệt;
+  - nhập một lần;
+  - chỗ cần điền.
+- Claude viết, không qua Muse. Vị trí, số người và lịch việc khớp với `lib/packs.mjs` (máy kiểm: 0 chỗ lệch). Các ngưỡng lấy từ quy trình và chính sách đã có. Chỗ chưa có căn cứ ghi [ĐIỀN].
+- Trên app: nút "Mô tả công việc" đứng đầu mục Sổ tay nội bộ của từng phòng.
+  - Sổ tay giờ hiện có định dạng: tiêu đề, danh sách, bảng. Bảng nhiều cột hiện thành từng thẻ việc. Nội dung được thoát HTML trước khi hiện.
+  - Công ty đã tạo từ trước tự nhận thêm file sổ tay mới của bộ mẫu.
+- Đã kiểm:
+  - Bốn bộ thử: 37/37, 12/12, 17/17, 15/15.
+  - Bản sao dữ liệu Trang Hồ nhận đủ 7 mô tả.
+  - Xem trên trình duyệt.
+  - Chặn đọc file ngoài thư mục sổ tay vẫn hoạt động.
+- Cột "Trợ lý giúp" là kế hoạch. App chưa có trợ lý tự chạy việc theo lịch.

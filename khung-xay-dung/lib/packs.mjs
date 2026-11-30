@@ -106,7 +106,7 @@ const XD_RACI = [
 
 // Bộ 7 phòng "thi công & đấu thầu": ghép từ gói "Hệ điều hành công ty xây dựng" (May dựng ở Muse 30/11/2026, theo khung
 // Javis OS, MIT; chạy thử dạng A trên dữ liệu giả định đạt 10/10). Hợp công ty có làm thầu, nhiều công trình cùng lúc.
-// tasks = việc mẫu từng phòng (việc, hạn, đầu ra), chỗ [ĐIỀN] thay bằng hạng mục, ngày thật. handbook = sổ tay nội bộ trong
+// tasks = việc mẫu từng phòng (việc, hạn, đầu ra); mo-ta-cong-viec/<phòng>.md = mô tả công việc (Claude viết 30/11), chỗ [ĐIỀN] thay bằng hạng mục, ngày thật. handbook = sổ tay nội bộ trong
 // bo-mau/xay-dung-thau/ (quy trình, kỹ năng); sổ tay KHÔNG đưa vào tài liệu bot trả lời khách.
 const T = (viec, han, daura) => ({ viec, han, daura });
 const XDT = [
@@ -116,7 +116,7 @@ const XDT = [
     notOwns: ['Tự duyệt giá, hợp đồng, tiến độ thay giám đốc', 'Việc chuyên môn của các phòng'],
     roles: [{ title: 'Giám đốc', count: 1 }, { title: 'Thư ký điều phối', count: 1 }],
     routeWords: ['gap giam doc', 'khieu nai nghiem trong', 'hop dong lon'],
-    handbook: ['agents/tong-dieu-phoi.md', 'workflows/06-bao-cao-sang.md', 'workflows/07-hop-thanh-task.md', 'workflows/08-hoi-he-thong.md', 'workflows/09-canh-bao-som.md'],
+    handbook: ['mo-ta-cong-viec/tong-dieu-phoi.md', 'agents/tong-dieu-phoi.md', 'workflows/06-bao-cao-sang.md', 'workflows/07-hop-thanh-task.md', 'workflows/08-hoi-he-thong.md', 'workflows/09-canh-bao-som.md'],
     tasks: [T('Bóc đầu việc sau họp giao ban, tạo việc đủ 4 thứ', 'Trong ngày họp', 'Danh sách việc trên bảng việc'),
       T('Báo cáo sáng thứ Hai 5 mục cho giám đốc', 'Thứ Hai 7h', 'Báo cáo 1 trang'),
       T('Quét điểm tắc và nhắc việc quá hạn', 'Mỗi sáng', 'Danh sách điểm tắc trong báo cáo'),
@@ -128,7 +128,7 @@ const XDT = [
     notOwns: ['Chốt giá, cam kết tiến độ với khách (giám đốc)', 'Bóc khối lượng, đơn giá (Kỹ thuật & Dự toán)'],
     roles: [{ title: 'Trưởng phòng Kinh doanh', count: 1 }, { title: 'Nhân viên kinh doanh, hồ sơ thầu', count: 2 }],
     routeWords: ['bao gia', 'xay nha', 'sua nha', 'tu van', 'khao sat', 'dau thau', 'ho so thau', 'goi thau', 'moi thau'],
-    handbook: ['agents/kinh-doanh-dau-thau.md', 'workflows/01-bao-gia.md', 'workflows/02-dau-thau.md', 'skills/ho-so-dau-thau/SKILL.md'],
+    handbook: ['mo-ta-cong-viec/kinh-doanh-dau-thau.md', 'agents/kinh-doanh-dau-thau.md', 'workflows/01-bao-gia.md', 'workflows/02-dau-thau.md', 'skills/ho-so-dau-thau/SKILL.md'],
     tasks: [{ ...T('Soạn báo giá nháp hạng mục [ĐIỀN], để trống ô giá chốt', '[ĐIỀN ngày]', 'File báo giá nháp trình giám đốc'), loai: 'bao-gia' },
       T('Lập checklist hồ sơ thầu gói [ĐIỀN]', 'Trước hạn nộp 3 ngày', 'Bảng checklist và giấy tờ còn thiếu'),
       T('Theo dõi gói thầu đang chờ kết quả, cập nhật trạng thái', 'Thứ Sáu hằng tuần', 'Bảng trạng thái gói thầu'),
@@ -140,7 +140,7 @@ const XDT = [
     notOwns: ['Tự điền đơn giá khi bảng giá chưa có', 'Kết luận an toàn kết cấu thay kỹ sư có chứng chỉ'],
     roles: [{ title: 'Trưởng phòng Kỹ thuật', count: 1 }, { title: 'Kỹ sư dự toán', count: 1 }],
     routeWords: ['ban ve', 'thiet ke', 'du toan', 'boc khoi luong', 'ket cau', 'hoan cong', 'bien phap thi cong'],
-    handbook: ['agents/ky-thuat-du-toan.md', 'skills/boc-khoi-luong-du-toan/SKILL.md'],
+    handbook: ['mo-ta-cong-viec/ky-thuat-du-toan.md', 'agents/ky-thuat-du-toan.md', 'skills/boc-khoi-luong-du-toan/SKILL.md'],
     tasks: [T('Bóc khối lượng theo bản vẽ [ĐIỀN]', '[ĐIỀN ngày]', 'Bảng khối lượng có nguồn'),
       T('Lập dự toán theo bảng đơn giá duy nhất, đánh dấu chỗ thiếu giá', '[ĐIỀN ngày]', 'File dự toán trình duyệt'),
       T('Đối chiếu khối lượng nghiệm thu đợt [ĐIỀN] với hợp đồng', 'Trước mốc thanh toán', 'Bảng đối chiếu và phát sinh'),
@@ -152,7 +152,7 @@ const XDT = [
     notOwns: ['Tự kết luận nghiệm thu thay người thật', 'Tự hứa tiến độ mới với chủ đầu tư'],
     roles: [{ title: 'Chỉ huy trưởng công trình', count: 2 }, { title: 'Kỹ sư hiện trường', count: 2 }, { title: 'Cán bộ an toàn', count: 1 }],
     routeWords: ['tien do', 'cong truong', 'nghiem thu', 'nhat ky', 'thi cong', 'an toan', 'su co'],
-    handbook: ['agents/thi-cong-du-an.md', 'workflows/03-nhat-ky-thi-cong.md', 'skills/nhat-ky-thi-cong/SKILL.md', 'skills/bao-cao-tien-do/SKILL.md', 'wiki/quy-trinh-bao-cao-tien-do.md'],
+    handbook: ['mo-ta-cong-viec/thi-cong-du-an.md', 'agents/thi-cong-du-an.md', 'workflows/03-nhat-ky-thi-cong.md', 'skills/nhat-ky-thi-cong/SKILL.md', 'skills/bao-cao-tien-do/SKILL.md', 'wiki/quy-trinh-bao-cao-tien-do.md'],
     tasks: [T('Ghi nhật ký công trường mỗi ngày kèm ảnh hiện trường', 'Cuối ngày', 'Nhật ký ngày đã duyệt'),
       T('Báo cáo tiến độ tuần từng công trình', 'Thứ Bảy', 'Báo cáo % tiến độ và vướng mắc'),
       T('Chuẩn bị hồ sơ nghiệm thu hạng mục [ĐIỀN]', 'Trước ngày nghiệm thu', 'Bộ hồ sơ nghiệm thu'),
@@ -164,7 +164,7 @@ const XDT = [
     notOwns: ['Tự đặt hàng khi chưa duyệt', 'Bịa giá vật tư'],
     roles: [{ title: 'Trưởng phòng Vật tư', count: 1 }, { title: 'Thủ kho', count: 1 }],
     routeWords: ['vat tu', 'nha cung cap', 'giao hang', 'kho', 'may moc', 'thiet bi', 'bao gia nhap'],
-    handbook: ['agents/vat-tu-thiet-bi.md', 'workflows/04-mua-vat-tu.md'],
+    handbook: ['mo-ta-cong-viec/vat-tu-thiet-bi.md', 'agents/vat-tu-thiet-bi.md', 'workflows/04-mua-vat-tu.md'],
     tasks: [T('Lập đề xuất vật tư theo tiến độ 7 ngày, trừ tồn kho', 'Thứ Tư', 'Phiếu đề xuất trình duyệt'),
       T('Lập bảng so sánh báo giá nhà cung cấp [ĐIỀN vật tư]', '[ĐIỀN ngày]', 'Bảng so sánh từ báo giá thật'),
       T('Đối chiếu phiếu giao hàng với đơn hàng, nhập kho', 'Ngày hàng về', 'Phiếu nhập kho và chứng từ'),
@@ -176,7 +176,7 @@ const XDT = [
     notOwns: ['Tự hứa gia hạn, tự gửi tin đòi nợ chưa duyệt', 'Kết luận thuế thay kế toán có chứng chỉ'],
     roles: [{ title: 'Kế toán trưởng', count: 1 }, { title: 'Kế toán viên', count: 1 }],
     routeWords: ['thanh toan', 'cong no', 'hoa don', 'quyet toan', 'tam ung', 'thue', 'chuyen khoan'],
-    handbook: ['agents/tai-chinh-ke-toan.md', 'workflows/05-thanh-quyet-toan.md'],
+    handbook: ['mo-ta-cong-viec/tai-chinh-ke-toan.md', 'agents/tai-chinh-ke-toan.md', 'workflows/05-thanh-quyet-toan.md'],
     tasks: [T('Lập checklist hồ sơ thanh toán đợt [ĐIỀN]', 'Trước mốc thanh toán', 'Checklist và giấy tờ còn thiếu'),
       { ...T('Liệt kê công nợ quá hạn, soạn tin nhắc nháp', 'Thứ Hai', 'Danh sách và tin nháp trình giám đốc'), canDuyet: true },
       T('Đối chiếu phải trả nhà cung cấp tới hạn tuần này', 'Thứ Hai', 'Danh sách khoản tới hạn'),
@@ -188,7 +188,7 @@ const XDT = [
     notOwns: ['Tự quyết lương, kỷ luật', 'Tiết lộ thông tin cá nhân người lao động'],
     roles: [{ title: 'Trưởng phòng Hành chính – Nhân sự', count: 1 }],
     routeWords: ['tuyen dung', 'ung tuyen', 'xin viec', 'luong', 'cham cong', 'bao hiem', 'nghi phep'],
-    handbook: ['agents/hanh-chinh-nhan-su.md'],
+    handbook: ['mo-ta-cong-viec/hanh-chinh-nhan-su.md', 'agents/hanh-chinh-nhan-su.md'],
     tasks: [T('Tổng hợp chấm công tuần từ dữ liệu công trường', 'Thứ Bảy', 'Bảng chấm công'),
       T('Nhắc hạn hồ sơ: chứng chỉ, hợp đồng lao động, BHXH', 'Trước hạn 7 ngày', 'Danh sách nhắc hạn'),
       T('Soạn thông báo, văn bản theo mẫu trình duyệt', '[ĐIỀN ngày]', 'Bản nháp văn bản'),
